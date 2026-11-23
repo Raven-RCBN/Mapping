@@ -4,6 +4,7 @@ packages:
   - 'apps/mobile'
   - 'packages/*'
 allowBuilds:
+  core-js: false
   esbuild: true
   sharp: true
 # Native Gradle and Metro resolve packages from this workspace's node_modules.

@@ -1,3 +1,5 @@
+import {useSelector} from 'react-redux';
+import {fertiliserPdfData,captureEstateMap,estateInset,createFertiliserPdf} from '../reports/fertiliser-pdf';
 import MaterialAnalysis from './MaterialAnalysis';
 import WagesDashboard from './WagesDashboard';
 import BlockScopeSelect from './BlockScopeSelect';
@@ -26,8 +28,10 @@ function Bars({rows,valueKey,labelKey,format=n,onSelect,selected,caption}){
       <span className="hts-bar-value">{r[valueKey]==null?'No record':format(r[valueKey])}</span></button>
   </div>)}</figure>;
 }
-function Fertiliser({data,estateId,selection,onBlockChange,onSelect,onHighlights,enabled,offline}){
+function Fertiliser({data,estateId,boundary,selection,onBlockChange,onSelect,onHighlights,enabled,offline}){
   const [year,setYear]=useState('2025'),[division,setDivision]=useState(''),[product,setProduct]=useState('solids'),[metric,setMetric]=useState('quantity');
+  const estateName=useSelector(s=>s.data.estates.find(e=>e.id===estateId)?.name)||'Estate';
+  const [pdfBusy,setPdfBusy]=useState(false),[pdfError,setPdfError]=useState('');
   const block=selection?.startsWith(estateId+'::')?selection.slice(estateId.length+2):'';
   const a=useMemo(()=>fertiliserAnalysis(data,{year,division,block,product,metric}),[data,year,division,block,product,metric]);
  const [production,setProduction]=useState(null),[error,setError]=useState('');
@@ -46,8 +50,20 @@ function Fertiliser({data,estateId,selection,onBlockChange,onSelect,onHighlights
   useEffect(()=>{onHighlights(enabled&&!offline?layer:null);},[layer,enabled,offline,onHighlights]);
   useEffect(()=>()=>onHighlights(null),[onHighlights]);
   const exportRows=a.mapped.map(r=>({year:r.year,division:r.division,sourceBlockCode:r.sourceBlockCode,mapBlockCode:r.mapBlockCode,mapHa:r.mapHa,...Object.fromEntries(data.products.map((p,i)=>[p.name+' ('+p.unit+')',r.quantities[i]])),sourceFile:data.sources[0].file,sourceSheet:r.sourceSheet,sourceRow:r.sourceRow,quantityBasis:data.unitBasis,bagWeightKg:50}));
+  const downloadPdf=async()=>{
+    setPdfBusy(true);setPdfError('');
+    try{
+      // Freeze the selected data and capture the same map before loading the PDF module.
+      const report=fertiliserPdfData({data,analysis:a,comparison,year,division,block,product,metric,estateName,unmappedCount:overview.unmapped.length});
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const map=captureEstateMap(),inset=estateInset(boundary,a.blocks.map(b=>b.mapBlockCode));
+      const pdf=await createFertiliserPdf(report,{map,inset,layer});
+      const safe=v=>String(v).replace(/[^a-zA-Z0-9_-]+/g,'-');
+      pdf.save(`${safe(estateName)}-${safe(block||'mapped-blocks')}-fertiliser-${year}.pdf`);
+    }catch(e){setPdfError(e.message||'Unable to prepare the PDF. Please try again.');}finally{setPdfBusy(false);}
+  };
   return <section className="hts-analysis" aria-label="Annual block fertiliser">
-    <div className="production-heading"><h2>Annual block fertiliser</h2><button className="button" onClick={()=>download(exportRows,`oban-fertiliser-${year}.csv`)} disabled={!exportRows.length}>Export selected records</button></div>
+    <div className="production-heading"><h2>Annual block fertiliser</h2><div className="fertiliser-export-actions"><button className="button" onClick={downloadPdf} disabled={pdfBusy||!a.blocks.length||!production||!!error||offline}>{pdfBusy?'Preparing PDF…':'Download PDF'}</button><button className="button" onClick={()=>download(exportRows,`oban-fertiliser-${year}.csv`)} disabled={!exportRows.length}>Export selected records</button></div></div>{pdfError&&<p role="alert" className="production-warning">{pdfError}</p>}
     <div className="production-controls">
       <label>Year<select value={year} onChange={e=>setYear(e.target.value)}>{[...new Set(data.fertiliserSections.map(r=>r.year))].sort((a,b)=>b-a).map(y=><option key={y}>{y}</option>)}</select></label>
       <label>Division<select value={division} onChange={e=>{setDivision(e.target.value);onBlockChange('');}}><option value="">All divisions</option>{divisions.map(d=><option key={d}>{d}</option>)}</select></label>
@@ -104,5 +120,5 @@ export default function HTSAnalysis({estateId,boundary,selection,onBlockChange,o
   if(!data)return <p role="status">Loading HTS analysis…</p>;
   if(data.operational)return mode==='wages'?<><BlockScopeSelect blocks={(boundary?.features||[]).map(f=>f.properties?.blockName||f.properties?.Block_No).filter(Boolean)} value={selection?.startsWith(estateId+'::')?selection.slice(estateId.length+2):''} onChange={onBlockChange}/><WagesDashboard estateId={estateId} selection={selection} offline={offline}/></>:<MaterialAnalysis estateId={estateId} selection={selection} onBlockChange={onBlockChange} onSelect={onSelect} onHighlights={onHighlights} enabled={enabled} offline={offline}/>;
   if(!Array.isArray(data.fertiliser)||!Array.isArray(data.fertiliserSections)||!Array.isArray(data.products)||!Array.isArray(data.wages))return <p role="alert">The analysis data is incomplete. Refresh the page or reconnect to the estate data service.</p>;
-  return mode==='wages'?<Wages data={data} estateId={estateId} boundary={boundary} selection={selection} onBlockChange={onBlockChange}/>:<Fertiliser data={data} estateId={estateId} selection={selection} onBlockChange={onBlockChange} onSelect={onSelect} onHighlights={onHighlights} enabled={enabled} offline={offline}/>;
+  return mode==='wages'?<Wages data={data} estateId={estateId} boundary={boundary} selection={selection} onBlockChange={onBlockChange}/>:<Fertiliser data={data} estateId={estateId} boundary={boundary} selection={selection} onBlockChange={onBlockChange} onSelect={onSelect} onHighlights={onHighlights} enabled={enabled} offline={offline}/>;
 }

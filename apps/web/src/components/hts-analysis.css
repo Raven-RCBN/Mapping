@@ -48,3 +48,5 @@
 .map-legend.fertiliser-legend{right:12px;max-width:120px;bottom:24px}
 .fertiliser-map-key{padding:8px;border-radius:8px}.fertiliser-map-key strong{font-size:10px;line-height:1.4;margin-bottom:7px}.fertiliser-map-key span{font-size:10px;gap:5px;white-space:nowrap}.map-legend .fertiliser-map-key i{width:14px;height:11px}.fertiliser-map-key>div{gap:6px;padding-right:2px;max-height:260px}
 @media(max-width:600px){.map-legend.fertiliser-legend{right:9px;max-width:110px;bottom:24px}.fertiliser-map-key strong{font-size:9px}.fertiliser-map-key span{font-size:9px}.fertiliser-map-key>div{max-height:220px}}
+
+.fertiliser-export-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fertiliser-export-actions .button{white-space:nowrap}
