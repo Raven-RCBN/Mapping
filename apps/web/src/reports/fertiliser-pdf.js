@@ -46,10 +46,12 @@ export function estateInset(boundary,selectedCodes){
  return canvas.toDataURL('image/png');
 }
 export async function createFertiliserPdf(report,{map,inset,layer,generatedAt=new Date()}){
+ if(report.blocks.length!==1)throw Error('Select one mapped block to download its two-page report.');
+ const fullHistoryLength=report.rows.length;report={...report,rows:report.rows.slice(-12)};
  const {jsPDF}=await import('jspdf');const pdf=new jsPDF({orientation:'landscape',unit:'pt',format:'a4',compress:true});
  const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),M=36,I=W-72;
  const text=(s,x,y,size=9,bold=false,color=green)=>{pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(color);pdf.text(clean(s),x,y);};
- const para=(s,x,y,width,size=8)=>{pdf.setFont('helvetica','normal');pdf.setFontSize(size);pdf.setTextColor(muted);const lines=pdf.splitTextToSize(clean(s),width);pdf.text(lines,x,y,{lineHeightFactor:1.4});return lines.length*size*1.4;};
+ const para=(s,x,y,width,size=8,maxLines=Infinity)=>{pdf.setFont('helvetica','normal');pdf.setFontSize(size);pdf.setTextColor(muted);let lines=pdf.splitTextToSize(clean(s),width);if(lines.length>maxLines)lines=[...lines.slice(0,maxLines-1),'Full source details are available in MapIntel.'];pdf.text(lines,x,y,{lineHeightFactor:1.4});return lines.length*size*1.4;};
  const box=(x,y,w,h)=>{pdf.setFillColor(pale);pdf.setDrawColor(border);pdf.roundedRect(x,y,w,h,5,5,'FD');};
  const header=title=>{pdf.setFillColor(green);pdf.rect(0,0,W,8,'F');text('MapIntel',M,35,17,true);text('ESTATE INTELLIGENCE',M+95,34,8,true,muted);text(title,M,65,21,true);};
  const newPage=title=>{pdf.addPage();header(title);};
@@ -65,7 +67,7 @@ export async function createFertiliserPdf(report,{map,inset,layer,generatedAt=ne
  // The map canvas excludes browser controls; retain a concise analysis legend and attribution.
  const bands=layer?.bands||[];const columns=10;bands.forEach((band,i)=>{const x=M+(i%columns)*(I/columns),y=493+Math.floor(i/columns)*12;pdf.setFillColor(band.color);pdf.rect(x,y-6,7,7,'F');text(band.label,x+10,y,6.5,false,muted);});
  text(`Map colours: ${layer?.unit||report.baseUnit} | Current map viewport | Basemap: OpenStreetMap contributors / selected imagery provider`,M,Math.max(522,493+Math.ceil(bands.length/columns)*12),7,false,muted);
- para(report.unitBasis||'Quantity basis follows the source analysis.',M,547,I,7.5);
+ para(report.unitBasis||'Quantity basis follows the source analysis.',M,547,I,7.5,2);
  newPage('Annual trends & supporting values');text(`${report.estateName} / ${report.block} / ${report.product}`,M,85,9,true,muted);
  const chart=(key,title,color,top)=>{
   const vals=report.rows.map(r=>r[key]),max=Math.max(1,...vals.filter(Number.isFinite))*1.2,left=M+32,right=440,bottom=top+84,plotTop=top+16;
@@ -78,15 +80,11 @@ export async function createFertiliserPdf(report,{map,inset,layer,generatedAt=ne
  const drawRows=(rows,start=112)=>{const x=472,cols=[x+5,x+49,x+115,x+180,x+247];text('Annual values',x,start,11,true);pdf.setFillColor(green);pdf.rect(x,start+10,W-M-x,22,'F');['Year',`Qty (${report.metric==='bags'?'bag eq.':report.metric==='perHa'?report.baseUnit+'/ha':report.baseUnit})`,'Kg/palm','MT/ha','Rain mm'].forEach((s,i)=>text(s,cols[i],start+24,6.6,true,'#ffffff'));
  rows.forEach((r,i)=>{const y=start+49+i*23;const selected=String(r.year)===String(report.year);if(selected){pdf.setFillColor(pale);pdf.rect(x,y-13,W-M-x,23,'F');}const cells=[String(r.year)+(r.partial||r.rainfallPartial?'*':''),number(r.quantity),number(r.kgPerPalm),number(r.mtPerHa,3),number(r.rainfall,0)];cells.forEach((s,j)=>text(s,cols[j],y,7.3,selected));pdf.setDrawColor(border);pdf.line(x,y+6,W-M,y+6);});};
  drawRows(report.rows.slice(0,12));
- para('Missing values remain gaps. Rainfall is estate-level context. * marks partial-year coverage.',472,449,W-M-472,8);
+ para('Missing values remain gaps. Rainfall is estate-level context. * marks partial-year coverage.'+(fullHistoryLength>12?' The most recent 12 years are shown.':''),472,449,W-M-472,8);
  pdf.setDrawColor(border);pdf.line(M,478,W-M,478);text('Calculation & source notes',M,493,10,true);
  para('Kg/Palm = selected fertiliser kg / current block palms. MT/Ha = (recorded FFB tonnes + block-attributed loose-fruit tonnes) / effective hectares. Mapped area is not treated area. 50 kg bag equivalents are not original pack counts.',M,510,I*.54,8);
  const sourceNote=`Source: ${report.sources.map(s=>s.file).join('; ')}. Prepared: ${report.asOf||'Not supplied'}. Rainfall is estate-level context; reported totals retained. ${report.unmappedCount} source block-year records in this year/division have no confirmed map link and are excluded from map totals.`;
- const sourceLines=pdf.splitTextToSize(clean(sourceNote),I*.43);if(sourceLines.length*7.4*1.4<=45)para(sourceNote,M+I*.57,510,I*.43,7.4);else{para('Full source and coverage notes continue on the next page.',M+I*.57,510,I*.43,8);newPage('Sources & coverage');para(sourceNote,M,100,I,9);}
-
- for(let offset=12;offset<report.rows.length;offset+=17){newPage('Annual values - continued');drawRows(report.rows.slice(offset,offset+17));}
- // Include every matching mapped block rather than silently exporting only a grid page.
- if(report.blocks.length>1){for(let offset=0;offset<report.blocks.length;offset+=19){newPage('Mapped block quantities');text(`${report.year} | ${report.division} | ${report.product}`,M,87,9);const widths=[M+6,M+135,M+430,M+590];['Map block','Source block / division','Selected quantity','Map ha'].forEach((s,i)=>text(s,widths[i],114,9,true));report.blocks.slice(offset,offset+19).forEach((r,i)=>{const y=136+i*21;[r.mapBlockCode,`${r.sourceBlocks.join(' + ')} / ${r.divisions.join(', ')}`,number(r.value),number(r.mapHa)].forEach((s,j)=>text(s,widths[j],y,8));});}}
+ para(sourceNote,M+I*.57,510,I*.43,7.4,5);
  const count=pdf.getNumberOfPages(),stamp=generatedAt.toLocaleDateString('en-GB',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'long',year:'numeric'});
  for(let i=1;i<=count;i++){pdf.setPage(i);pdf.setDrawColor(border);pdf.line(M,H-29,W-M,H-29);text(`${report.estateName} | ${report.block} | Generated ${stamp}`,M,H-16,7.5,false,muted);text(`${i} / ${count}`,W-M-25,H-16,7.5,false,muted);}
  pdf.setProperties({title:`${report.estateName} - ${report.block} - Annual fertiliser ${report.year}`,author:'MapIntel'});return pdf;

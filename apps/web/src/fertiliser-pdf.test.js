@@ -12,9 +12,10 @@ test('report freezes selected filters, matching annual cohorts and missing value
 test('map export refuses an unrendered map rather than silently creating a report without the map',()=>{
  assert.throws(()=>captureEstateMap({querySelector:()=>null}),/wait for it to load/);
 });
-test('PDF includes every matching block across continuation pages and current selection metadata',async()=>{
+test('selected-block report stays exactly two pages even with long history and refuses estate-wide output',async()=>{
  const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP8//8/AwMDEwMYAAAkBgMBXaJOiAAAAABJRU5ErkJggg==';
- const r=fertiliserPdfData(args);r.blocks=Array.from({length:41},(_,i)=>({...analysis.blocks[0],mapBlockCode:'B'+i}));
+ const r=fertiliserPdfData(args);r.rows=Array.from({length:30},(_,i)=>({...r.rows[1],year:1996+i}));
  const pdf=await createFertiliserPdf(r,{map:{image:pixel,width:100,height:50},inset:pixel,layer:{unit:'kg/palm'},generatedAt:new Date('2026-11-23T09:00:00Z')});
- assert.equal(pdf.getNumberOfPages(),5);const raw=Buffer.from(pdf.output('arraybuffer'));const out=[...raw.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].map(m=>{try{return inflateSync(Buffer.from(m[1],'latin1')).toString()}catch{return ''}}).join('\n');assert.match(out,/B40/);assert.match(out,/Oban Nigeria/);assert.match(out,/22950|22,950/);assert.match(out,/23 November 2026/);
+ assert.equal(pdf.getNumberOfPages(),2);const raw=Buffer.from(pdf.output('arraybuffer'));const out=[...raw.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].map(m=>{try{return inflateSync(Buffer.from(m[1],'latin1')).toString()}catch{return ''}}).join('\n');assert.match(out,/most recent 12 years/);assert.match(out,/Oban Nigeria/);assert.match(out,/22950|22,950/);assert.match(out,/23 November 2026/);
+ await assert.rejects(()=>createFertiliserPdf({...r,blocks:[...r.blocks,...r.blocks]},{map:{},inset:pixel}),/Select one mapped block/);
 });
