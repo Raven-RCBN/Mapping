@@ -1,6 +1,6 @@
 # Annual fertiliser PDF export
 
-The Oban/workbook annual fertiliser analysis provides **Download PDF** immediately before **Export selected records**. It creates a fresh report for the current year, division, block, product and measure. This initial implementation covers the requested annual fertiliser view; other analysis types retain their existing exports.
+The Oban/workbook annual fertiliser analysis provides **Download PDF** immediately before **Export selected records**. The PDF button is visible only after a specific map block is selected. It creates a fresh report for the current year, division, block, product and measure. This initial implementation covers the requested annual fertiliser view; other analysis types retain their existing exports.
 
 The report contains selected-year KPIs, the current rendered map, a full-estate polygon inset with selected blocks highlighted, annual fertiliser/yield/rainfall charts, values, quantity basis and source/coverage notes. All matching block quantities continue onto additional pages when required. Missing data remains unavailable. The map legend uses the same analysis colour bands; solid fertiliser colours are kg/palm even when the quantity grid uses another measure.
 

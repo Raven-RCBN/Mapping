@@ -7,7 +7,7 @@ export function fertiliserPdfData({data,analysis,comparison,year,division,block,
  const baseUnit=product==='solids'?'kg':data.products[Number(product)]?.unit||'';
  const selected=comparison.rows.find(r=>String(r.year)===String(year));
  const rows=analysis.annual.map(r=>{const pair=comparison.rows.find(p=>p.year===r.year),rain=data.rainfall?.find(p=>p.year===r.year);return {year:r.year,quantity:r.value,kgPerPalm:solid?pair?.kgPerPalm:null,mtPerHa:pair?.mtPerHa,rainfall:rain?.mm,rainfallPartial:rain?.partial,partial:pair?.partial};});
- return {estateName,unmappedCount,year,division:division||'All divisions',block:block||'All mapped blocks',product:product==='solids'?'All solid fertilisers':data.products[Number(product)]?.name,metric,baseUnit,solid,quantity:analysis.quantity,kgPerPalm:analysis.kgPerPalm,mtPerHa:selected?.mtPerHa,area:analysis.area,blocks:analysis.blocks,rows,unitBasis:data.unitBasis,sources:data.sources||[],asOf:data.asOf};
+ return {estateName,unmappedCount,year,division:division||'All divisions',block:block||'All mapped blocks',product:product==='solids'?'All solid fertilisers':data.products[Number(product)]?.name,metric,baseUnit,solid,quantity:analysis.quantity,kgPerPalm:analysis.kgPerPalm,mtPerHa:selected?.mtPerHa,area:analysis.area,blocks:analysis.blocks,rows,unitBasis:data.unitBasis,sources:(data.sources||[]).slice(0,1),asOf:data.asOf};
 }
 export function captureEstateMap(host=document.getElementById('estateMap')){
  const viewport=host?.querySelector('.ol-viewport');
@@ -61,7 +61,7 @@ export async function createFertiliserPdf(report,{map,inset,layer,generatedAt=ne
  // Fit the complete captured viewport without stretching or cropping its selected block.
  box(M,172,I,307);const scale=Math.min(I/map.width,307/map.height),mw=map.width*scale,mh=map.height*scale;
  pdf.addImage(map.image,'JPEG',M+(I-mw)/2,172+(307-mh)/2,mw,mh);
- pdf.setFillColor('#ffffff');pdf.setDrawColor(border);pdf.roundedRect(M+9,181,155,143,5,5,'FD');text('ESTATE REFERENCE',M+17,196,8,true);text(report.estateName,M+17,207,7,false,muted);pdf.addImage(inset,'PNG',M+15,211,139,93);text('N',M+146,220,7,true);text(`${report.blocks.length===1?report.block:report.blocks.length+' selected blocks'} highlighted in blue`,M+17,314,6.8,false,muted);
+ pdf.setFillColor('#ffffff');pdf.setDrawColor(border);pdf.roundedRect(M+9,181,155,143,5,5,'FD');text('ESTATE REFERENCE',M+17,196,8,true);text(report.estateName,M+17,207,7,false,muted);pdf.addImage(inset,'PNG',M+15,211,139,93);text('N',M+146,220,7,true);pdf.setDrawColor(green);pdf.setLineWidth(.7);pdf.line(M+148,224,M+148,234);pdf.line(M+148,224,M+146,227);pdf.line(M+148,224,M+150,227);text(`${report.blocks.length===1?report.block:report.blocks.length+' selected blocks'} highlighted in blue`,M+17,314,6.8,false,muted);
  // The map canvas excludes browser controls; retain a concise analysis legend and attribution.
  const bands=layer?.bands||[];const columns=10;bands.forEach((band,i)=>{const x=M+(i%columns)*(I/columns),y=493+Math.floor(i/columns)*12;pdf.setFillColor(band.color);pdf.rect(x,y-6,7,7,'F');text(band.label,x+10,y,6.5,false,muted);});
  text(`Map colours: ${layer?.unit||report.baseUnit} | Current map viewport | Basemap: OpenStreetMap contributors / selected imagery provider`,M,Math.max(522,493+Math.ceil(bands.length/columns)*12),7,false,muted);

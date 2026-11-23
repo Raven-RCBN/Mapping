@@ -51,6 +51,7 @@ function Fertiliser({data,estateId,boundary,selection,onBlockChange,onSelect,onH
   useEffect(()=>()=>onHighlights(null),[onHighlights]);
   const exportRows=a.mapped.map(r=>({year:r.year,division:r.division,sourceBlockCode:r.sourceBlockCode,mapBlockCode:r.mapBlockCode,mapHa:r.mapHa,...Object.fromEntries(data.products.map((p,i)=>[p.name+' ('+p.unit+')',r.quantities[i]])),sourceFile:data.sources[0].file,sourceSheet:r.sourceSheet,sourceRow:r.sourceRow,quantityBasis:data.unitBasis,bagWeightKg:50}));
   const downloadPdf=async()=>{
+    if(!block)return;
     setPdfBusy(true);setPdfError('');
     try{
       // Freeze the selected data and capture the same map before loading the PDF module.
@@ -63,7 +64,7 @@ function Fertiliser({data,estateId,boundary,selection,onBlockChange,onSelect,onH
     }catch(e){setPdfError(e.message||'Unable to prepare the PDF. Please try again.');}finally{setPdfBusy(false);}
   };
   return <section className="hts-analysis" aria-label="Annual block fertiliser">
-    <div className="production-heading"><h2>Annual block fertiliser</h2><div className="fertiliser-export-actions"><button className="button" onClick={downloadPdf} disabled={pdfBusy||!a.blocks.length||!production||!!error||offline}>{pdfBusy?'Preparing PDF…':'Download PDF'}</button><button className="button" onClick={()=>download(exportRows,`oban-fertiliser-${year}.csv`)} disabled={!exportRows.length}>Export selected records</button></div></div>{pdfError&&<p role="alert" className="production-warning">{pdfError}</p>}
+    <div className="production-heading"><h2>Annual block fertiliser</h2><div className="fertiliser-export-actions">{block&&<button className="button" onClick={downloadPdf} disabled={pdfBusy||!a.blocks.length||!production||!!error||offline}>{pdfBusy?'Preparing PDF…':'Download PDF'}</button>}<button className="button" onClick={()=>download(exportRows,`oban-fertiliser-${year}.csv`)} disabled={!exportRows.length}>Export selected records</button></div></div>{pdfError&&<p role="alert" className="production-warning">{pdfError}</p>}
     <div className="production-controls">
       <label>Year<select value={year} onChange={e=>setYear(e.target.value)}>{[...new Set(data.fertiliserSections.map(r=>r.year))].sort((a,b)=>b-a).map(y=><option key={y}>{y}</option>)}</select></label>
       <label>Division<select value={division} onChange={e=>{setDivision(e.target.value);onBlockChange('');}}><option value="">All divisions</option>{divisions.map(d=><option key={d}>{d}</option>)}</select></label>
