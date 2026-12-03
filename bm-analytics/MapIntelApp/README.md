@@ -22,6 +22,6 @@ Java source and instrumentation are under ai/agrinexus/bmanalytics. The UI is bu
 
 ## Verification on 3 December 2026
 
-Android assembly and lint passed. APK signature, launcher label, version 36.82.106 / 3682106, application ID, BM domain, BM cookie and fixed estate ID were verified from the built APK. All sixteen existing map/analytics regression tests passed. Both Admin and Test passed the six exact mobile API endpoint checks for maps, imagery, monthly/yearly production and fertiliser, and returned their existing permission scopes and Test Estate. Temporary test sessions were removed. The APK was not installed on a physical phone during this build.
+Android assembly and lint passed. APK signature, launcher label, version 36.82.106 / 3682106, application ID, BM domain, BM cookie and fixed estate ID were verified from the built APK. All sixteen existing map/analytics regression tests passed. Both Admin and Test passed the six exact mobile API endpoint checks for maps, imagery, monthly/yearly production and fertiliser, and returned their existing permission scopes and Test Estate. Temporary test sessions were removed. The APK subsequently passed physical-phone checks on the user’s Samsung SM-A076B. See DEVICE-VALIDATION-20261203.md for online, offline, map, production and fertiliser results.
 
-The earlier source application's device history in VALIDATION.md is historical; it is not evidence that this new BM package has been device-tested. No MapIntel app, server, users or data were changed for this release.
+The earlier source application's device history in VALIDATION.md is historical; the current BM device evidence is in DEVICE-VALIDATION-20261203.md. No MapIntel app, server, users or data were changed for this release.
