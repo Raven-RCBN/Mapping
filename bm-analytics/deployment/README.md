@@ -35,7 +35,7 @@ The app rejects creation of additional estates and explicit selection of any non
 
 The server-side validation script reports 159 passing checks and zero failures: collection counts and isolation, Admin/Test password preservation, single estate visibility, anonymous rejection, cross-estate rejection, rejection of the original MapIntel cookie, production, wages, HTS fertiliser analysis, trial-balance metadata, imagery/vector downloads, mosaic tiles and QGIS terrain for both users. Temporary validation sessions were deleted. Private count and validation receipts remain under /home/bm_analytics/app; they are not published.
 
-Web build passed. Three PDF tests passed, including exactly two pages for selected-block reports and refusal of estate-wide output. Ten web state/permission tests and sixteen native Android analytics/map-selection tests passed. Mobile UI/viewer bundle builds passed. No new mobile installer has been distributed or tested on a physical device as part of this copy.
+Web build passed. Three PDF tests passed, including exactly two pages for selected-block reports and refusal of estate-wide output. Ten web state/permission tests and sixteen native Android analytics/map-selection tests passed. Mobile UI/viewer bundle builds passed. The React Native offline Jest run stalled in the local dependency environment and was stopped; it is not counted as a pass. No new mobile installer has been distributed or tested on a physical device as part of this copy.
 
 MapIntel kept its original backend PID/start time and frontend HTML hash. Its four estates and three accounts remain in the original database. No MapIntel service restart, data replacement, frontend publication or user change was performed.
 
