@@ -1,0 +1,44 @@
+# Malaysia deployment and validation
+
+Created 3 December 2026. Only Malaysia 76.13.218.53 is authorized. Use the protected SSH route documented in the parent docs/DEPLOYMENT.md; never copy private keys or print private environment values.
+
+## Independent runtime
+
+| Resource | BM Analytics |
+| --- | --- |
+| Canonical HTTPS | https://bm-analytics.agrinexus.ai |
+| System account | bm_analytics |
+| API service / loopback port | bm-analytics.service / 8032 |
+| Code symlink | /home/bm_analytics/app/current |
+| Initial release | /home/bm_analytics/app/releases/20261203-oban |
+| Private environment | /home/bm_analytics/app/bm.env |
+| Writable data | /home/bm_analytics/app/data |
+| MongoDB service / loopback port | mongod-bm-analytics.service / 27032 |
+| MongoDB data | /var/lib/mongodb-bm-analytics |
+| Database | BMAnalytics |
+| Database privilege | Dedicated readWrite user for BMAnalytics only |
+| Session cookie | __Host-bm-analytics-session; Secure, HttpOnly, SameSite=Strict, host-only |
+| Static frontend | /var/www/bm-analytics.agrinexus.ai/public |
+| Nginx site | /etc/nginx/sites-available/bm-analytics.agrinexus.ai |
+| Certificate | Dedicated Let's Encrypt certificate with automatic renewal |
+| QGIS wrapper | /home/bm_analytics/app/tools/render-qgis |
+
+Node 24.22.3 and QGIS binaries are shared immutable tools under /home/deploy_mapping/app/tools. A restricted traversal/read ACL permits BM to execute these tools. BM has its own QGIS wrapper, project files, configuration and writable QGIS profile. The BM service explicitly blocks MapIntel's data, private environment, current code and MongoDB files. No MapIntel database credentials, external feed tokens, AI API keys or sessions were copied. AI features requiring a separately configured credential are therefore not enabled. Document import uses the existing read-only Python tool with separate BM configuration and BM-only writable storage.
+
+## Data and access
+
+Oban estate ID: f7b09538-fd0c-4ac3-b3ba-b6bf90e400ae. Only estate-scoped mapping collections were copied; historical DAFA staging collections and unrelated users were excluded. Admin and Test retain their password hashes and roles; estate lists are restricted to Oban. All source sessions were excluded. Leslie remains unchanged in MapIntel and is absent in BM. Source Oban data files were copied to independent inodes on the same server; no hard links or storage symlinks were used. Seven Oban-specific import source/backup JSON files were also retained server-side after excluding all other estate identifiers. Blank or unrelated imports were omitted. All 383 estate files passed SHA256 comparisons.
+
+The app rejects creation of additional estates and explicit selection of any non-Oban estate. The database and filesystem contain no other estate dataset. Source archives, data and environments never passed through the Mac or entered Git.
+
+## Verification
+
+The server-side validation script reports 159 passing checks and zero failures: collection counts and isolation, Admin/Test password preservation, single estate visibility, anonymous rejection, cross-estate rejection, rejection of the original MapIntel cookie, production, wages, HTS fertiliser analysis, trial-balance metadata, imagery/vector downloads, mosaic tiles and QGIS terrain for both users. Temporary validation sessions were deleted. Private count and validation receipts remain under /home/bm_analytics/app; they are not published.
+
+Web build passed. Three PDF tests passed, including exactly two pages for selected-block reports and refusal of estate-wide output. Ten web state/permission tests and sixteen native Android analytics/map-selection tests passed. Mobile UI/viewer bundle builds passed. No new mobile installer has been distributed or tested on a physical device as part of this copy.
+
+MapIntel kept its original backend PID/start time and frontend HTML hash. Its four estates and three accounts remain in the original database. No MapIntel service restart, data replacement, frontend publication or user change was performed.
+
+## Future publication
+
+Back up BM state directly on the server before changes. Build this folder's intended Git revision. Publish only BM static files or a new release below BM's releases directory, preserving its external environment and data. Restart only bm-analytics.service for backend changes. Verify both domains afterward. Never run copy-oban.mjs against a nonempty target: it is a guarded initial-copy tool, not a synchronization job. validate.mjs is run with the source environment loaded and module resolution from apps/api; it keeps credentials and record contents on the server and prints only counts/results.

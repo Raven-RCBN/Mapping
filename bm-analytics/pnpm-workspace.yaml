@@ -1,0 +1,10 @@
+packages:
+  - 'apps/web'
+  - 'apps/api'
+  - 'apps/mobile'
+  - 'packages/*'
+allowBuilds:
+  core-js: false
+  esbuild: true
+  sharp: true
+enableGlobalVirtualStore: false

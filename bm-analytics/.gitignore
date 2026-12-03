@@ -1,0 +1,17 @@
+node_modules
+dist/
+build/
+.env
+.env.*
+!.env.example
+data/
+outputs/
+uploads/
+*.log
+*.key
+*.pem
+*.keystore
+*.jks
+*.zip
+*.tar.gz
+.DS_Store
