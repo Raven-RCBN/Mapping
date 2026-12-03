@@ -41,7 +41,7 @@ await build({
 });
 await fs.writeFile(
   path.join(assets, "index.html"),
-  '<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; connect-src https://overpass-api.de; frame-src \'none\'; object-src \'none\'"><title>MapIntel</title><link rel="stylesheet" href="/bundle.css"></head><body><div id="root"></div><script src="/bootstrap.js"></script><script src="/bundle.js"></script></body></html>',
+  '<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; connect-src https://overpass-api.de; frame-src \'none\'; object-src \'none\'"><title>Behn Meyer Agri Analytics</title><link rel="stylesheet" href="/bundle.css"></head><body><div id="root"></div><script src="/bootstrap.js"></script><script src="/bundle.js"></script></body></html>',
 );
 await fs.copyFile(
   path.join(root, "android/app/src/main/res/drawable-nodpi/agrinexus_logo.png"),

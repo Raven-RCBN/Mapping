@@ -87,12 +87,12 @@ export async function sessionAuth(connection, origin) {
   const authenticate = async (req, res, next) => {
     try {
       const raw = token(req);
-      if (!raw || !/^[a-f0-9]{64}$/.test(raw)) return res.status(401).json({ error: 'Sign in to MapIntel.' });
+      if (!raw || !/^[a-f0-9]{64}$/.test(raw)) return res.status(401).json({ error: 'Sign in to Behn Meyer Agri Analytics.' });
       if (!['GET', 'HEAD'].includes(req.method) && !origins.has(req.get('origin')))
         return res.status(403).json({ error: 'Origin not allowed.' });
       const session = await Session.findOne({ _id: hash(raw), expiresAt: { $gt: new Date() } }).lean();
       const user = session && await User.findById(session.subject).lean();
-      if (!user?.active) return res.status(401).json({ error: 'Sign in to MapIntel.' });
+      if (!user?.active) return res.status(401).json({ error: 'Sign in to Behn Meyer Agri Analytics.' });
       // A remembered session has a rolling inactivity window. Never renew an
       // expired/revoked session or skip the current active-user/access lookup.
       // Cap renewal writes to at most once per five minutes per session.
@@ -101,7 +101,7 @@ export async function sessionAuth(connection, origin) {
           { _id: session._id, remember: true, expiresAt: { $gt: new Date() } },
           { $set: { expiresAt: new Date(Date.now() + rememberTtl) } },
         );
-        if (!renewed.matchedCount) return res.status(401).json({ error: 'Sign in to MapIntel.' });
+        if (!renewed.matchedCount) return res.status(401).json({ error: 'Sign in to Behn Meyer Agri Analytics.' });
       }
       const isSuperuser = user._id === 'Admin' && user.role === 'admin';
       req.access = { subject: user._id, role: user.role, isSuperuser, managed: true, estateIds: isSuperuser ? null : user.estateIds, permissions: user.permissions || {}, revision: user.revision || 0 };

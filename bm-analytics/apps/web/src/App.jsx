@@ -339,7 +339,7 @@ export default function App() {
     return (
       <main className="startup">
         <img src={import.meta.env.BASE_URL + "icon.svg"} width="60" />
-        <h1>MapIntel</h1>
+        <h1>Behn Meyer Agri Analytics</h1>
         <p>{error || "Loading your estate workspace…"}</p>
         {error && (
           <>
@@ -349,7 +349,7 @@ export default function App() {
                   Sign in to AgriNexus
                 </a>
                 <br />
-                Then return to MapIntel.
+                Then return to Behn Meyer Agri Analytics.
               </p>
             )}
             <button
@@ -368,7 +368,7 @@ export default function App() {
                 }}
               >
                 <label>
-                  MapIntel access token
+                  Behn Meyer Agri Analytics access token
                   <input
                     type="password"
                     value={token}
@@ -469,7 +469,7 @@ export default function App() {
     <>
       <aside className="rail">
         <GlobalBrandLogo />
-        <a className="brand map-brand" href="#" aria-label="MapIntel home">
+        <a className="brand map-brand" href="#" aria-label="Behn Meyer Agri Analytics home">
           <img src={import.meta.env.BASE_URL + "icon.svg"} alt="" />
         </a>
         <div className="rail-divider" />
@@ -533,11 +533,11 @@ export default function App() {
       <div className="shell">
         <header>
           <div className="wordmark">
-            Map<span>Intel</span>
+            Behn Meyer <span>Agri Analytics</span>
             <small>ESTATE INTELLIGENCE</small>
           </div>
           <div className="breadcrumb">
-            Workspace / MapIntel{userAccessView ? " / User access" : dataView ? " / Data tables" : ""}
+            Workspace / Behn Meyer Agri Analytics{userAccessView ? " / User access" : dataView ? " / Data tables" : ""}
           </div>
           <div className="header-right">
             <span className="today">
@@ -609,7 +609,7 @@ export default function App() {
           {!userAccessView && ((dataView&&!canData)||(storageView&&!can(archiveView?'archive':'storage'))||(!dataView&&!storageView&&!can('map'))) && <p className="callout">This menu is not enabled for your account in this location. Choose an available menu.</p>}
           {!estates.length && (
             <div className="callout">
-              Add an estate to begin, or import the existing MapIntel data
+              Add an estate to begin, or import the existing Behn Meyer Agri Analytics data
               using the setup command.
             </div>
           )}
@@ -1006,7 +1006,7 @@ export default function App() {
           )}
           <div className="bottom-strip">
             <span>
-              {estates.map((e) => e.name).join(" · ")} · MapIntel
+              {estates.map((e) => e.name).join(" · ")} · Behn Meyer Agri Analytics
             </span>
             {mapVisible && (
               <button onClick={() => setDialog({ type: "import" })}>

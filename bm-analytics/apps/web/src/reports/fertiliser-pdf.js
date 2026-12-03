@@ -51,9 +51,9 @@ export async function createFertiliserPdf(report,{map,inset,layer,generatedAt=ne
  const {jsPDF}=await import('jspdf');const pdf=new jsPDF({orientation:'landscape',unit:'pt',format:'a4',compress:true});
  const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),M=36,I=W-72;
  const text=(s,x,y,size=9,bold=false,color=green)=>{pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(color);pdf.text(clean(s),x,y);};
- const para=(s,x,y,width,size=8,maxLines=Infinity)=>{pdf.setFont('helvetica','normal');pdf.setFontSize(size);pdf.setTextColor(muted);let lines=pdf.splitTextToSize(clean(s),width);if(lines.length>maxLines)lines=[...lines.slice(0,maxLines-1),'Full source details are available in MapIntel.'];pdf.text(lines,x,y,{lineHeightFactor:1.4});return lines.length*size*1.4;};
+ const para=(s,x,y,width,size=8,maxLines=Infinity)=>{pdf.setFont('helvetica','normal');pdf.setFontSize(size);pdf.setTextColor(muted);let lines=pdf.splitTextToSize(clean(s),width);if(lines.length>maxLines)lines=[...lines.slice(0,maxLines-1),'Full source details are available in Behn Meyer Agri Analytics.'];pdf.text(lines,x,y,{lineHeightFactor:1.4});return lines.length*size*1.4;};
  const box=(x,y,w,h)=>{pdf.setFillColor(pale);pdf.setDrawColor(border);pdf.roundedRect(x,y,w,h,5,5,'FD');};
- const header=title=>{pdf.setFillColor(green);pdf.rect(0,0,W,8,'F');text('MapIntel',M,35,17,true);text('ESTATE INTELLIGENCE',M+95,34,8,true,muted);text(title,M,65,21,true);};
+ const header=title=>{pdf.setFillColor(green);pdf.rect(0,0,W,8,'F');text('Behn Meyer Agri Analytics',M,35,14,true);text('ESTATE INTELLIGENCE',W-M-125,34,8,true,muted);text(title,M,65,21,true);};
  const newPage=title=>{pdf.addPage();header(title);};
  header('Annual block fertiliser');
  text(`${report.estateName} / ${report.block} / ${report.product}`,M,85,9,true,muted);
@@ -87,5 +87,5 @@ export async function createFertiliserPdf(report,{map,inset,layer,generatedAt=ne
  para(sourceNote,M+I*.57,510,I*.43,7.4,5);
  const count=pdf.getNumberOfPages(),stamp=generatedAt.toLocaleDateString('en-GB',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'long',year:'numeric'});
  for(let i=1;i<=count;i++){pdf.setPage(i);pdf.setDrawColor(border);pdf.line(M,H-29,W-M,H-29);text(`${report.estateName} | ${report.block} | Generated ${stamp}`,M,H-16,7.5,false,muted);text(`${i} / ${count}`,W-M-25,H-16,7.5,false,muted);}
- pdf.setProperties({title:`${report.estateName} - ${report.block} - Annual fertiliser ${report.year}`,author:'MapIntel'});return pdf;
+ pdf.setProperties({title:`${report.estateName} - ${report.block} - Annual fertiliser ${report.year}`,author:'Behn Meyer Agri Analytics'});return pdf;
 }

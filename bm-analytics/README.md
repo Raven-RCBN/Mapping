@@ -9,7 +9,7 @@ This folder is tracked in the parent Mapping repository; it has no separate .git
 - Backend source was copied directly from the live Malaysia current release, resolved to /home/deploy_mapping/app/releases/20261101-estate-excel (release marker c75c114), rather than assuming the local checkout was the live backend.
 - Web source is the committed 56fdb3aa8ac13b898eb37a3970aee7d9f597a7f2 implementation. A clean build reproduced the live frontend entry assets index-BbdavaUx.js and index-dZiqEYBA.css. Initial publication copied the actual current live static files directly on the server. The live HTML SHA256 was 84fa5acfafb0252b03567386a67d531eeed6dfa7f8eabbcbda70aa7b6b1c01db.
 - Mobile source includes the current local React Native and native Android implementations, including existing local mobile/offline fixes. Originals were preserved. Defaults point to BM Analytics; Android and iOS identifiers are distinct from MapIntel. The native Android cookie parser accepts the BM cookie.
-- Existing UI branding is retained from the live implementation.
+- The current web and native Android identity is Behn Meyer Agri Analytics. The estate display name is Test Estate; its stable estate ID is preserved.
 
 ## Development
 

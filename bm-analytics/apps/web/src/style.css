@@ -3437,3 +3437,8 @@ button:disabled {
 }
 .map-block-popup {width:min(360px,var(--map-popup-width,calc(100vw - 120px)));max-width:var(--map-popup-width,calc(100vw - 120px))}
 @media(max-width:400px){.map-block-popup .block-facts{grid-template-columns:minmax(0,1fr)}.map-block-popup .block-info{padding:12px}}
+
+/* Independent Behn Meyer identity, sized for desktop and mobile headers. */
+.wordmark { flex-shrink: 0; font-size: 22px; line-height: 1.12; letter-spacing: -.5px; }
+.wordmark > span { display: block; }
+@media (max-width: 700px) { .wordmark { font-size: 17px; } header { gap: 16px; } }

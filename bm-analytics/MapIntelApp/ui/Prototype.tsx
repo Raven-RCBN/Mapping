@@ -724,7 +724,7 @@ export default function Prototype() {
           minute: "2-digit",
         }),
       );
-      setMessage("Oban map files verified and saved on this device.");
+      setMessage("Test Estate map files verified and saved on this device.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Download failed.");
     } finally {
@@ -784,9 +784,9 @@ export default function Prototype() {
         Download once. Keep exploring without mobile data.
       </p>
       <article className="saved-estate-card">
-        <img src="/estate/mosaic.webp" alt="Oban estate imagery overview" />
+        <img src="/estate/mosaic.webp" alt="Test Estate estate imagery overview" />
         <div>
-          <h3>{live?.estateName || "Oban Nigeria"}</h3>
+          <h3>{live?.estateName || "Test Estate"}</h3>
           <p>Boundaries, GIS layers & imagery</p>
           <span className="saved-tag">
             <CheckCircledIcon />
@@ -822,7 +822,7 @@ export default function Prototype() {
           ? "Please wait…"
           : saved
             ? "Check for changes"
-            : "Download Oban for offline use"}
+            : "Download Test Estate for offline use"}
         {saved ? <UpdateIcon /> : <DownloadIcon />}
       </button>
       {lastCheck && (
@@ -887,11 +887,7 @@ export default function Prototype() {
       <header className="brand-header">
         <div className="brand">
           <img src="/estate/logo.png" alt="Agrinexus gold a" />
-          <img
-            className="wordmark"
-            src="/estate/wordmark.png"
-            alt="MapIntel Estate Intelligence"
-          />
+          <strong style={{fontSize:16,lineHeight:1.1}}>Behn Meyer<br/>Agri Analytics</strong>
         </div>
         <button
           className="avatar"
@@ -905,7 +901,7 @@ export default function Prototype() {
         <button onClick={() => setSheet("estate")} className="estate-select">
           <span className="eyebrow">YOUR ESTATE</span>
           <strong>
-            {live?.estateName || "Oban Nigeria"} <ChevronDownIcon />
+            {live?.estateName || "Test Estate"} <ChevronDownIcon />
           </strong>
           <small>View-only access</small>
         </button>
@@ -1618,7 +1614,7 @@ export default function Prototype() {
           )}
           {sheet === "search" && (
             <>
-              <p className="subtext">Find a block in the saved Oban map.</p>
+              <p className="subtext">Find a block in the saved Test Estate map.</p>
               <label className="search-field">
                 <MagnifyingGlassIcon />
                 <KeyboardInput
@@ -1722,7 +1718,7 @@ export default function Prototype() {
               <button className="estate-option" onClick={() => setSheet("")}>
                 <GlobeIcon />
                 <span>
-                  <strong>{live?.estateName || "Oban Nigeria"}</strong>
+                  <strong>{live?.estateName || "Test Estate"}</strong>
                   <small>Your permitted estate</small>
                 </span>
                 <CheckCircledIcon />

@@ -4,6 +4,6 @@ This is an independent application inside the existing Raven-RCBN/Mapping Git re
 
 Production is https://bm-analytics.agrinexus.ai on Malaysia 76.13.218.53 only. Never use India. Read deployment/README.md before publication. BM uses bm-analytics.service, port 8032, its own MongoDB service/port 27032, /home/bm_analytics/app, and a separate Nginx site. Never restart or publish MapIntel to deploy BM.
 
-Keep only Oban Nigeria estate f7b09538-fd0c-4ac3-b3ba-b6bf90e400ae. Initial accounts are Admin and Test; Leslie is excluded. Preserve authentication, estate access checks and the distinct __Host-bm-analytics-session cookie. No live data, credentials, sessions, keys, environment files or backups belong in Git. Server-local copying only; never relay production data through the Mac.
+Keep only Test Estate (copied from Oban Nigeria), estate f7b09538-fd0c-4ac3-b3ba-b6bf90e400ae. Initial accounts are Admin and Test; Leslie is excluded. Preserve authentication, estate access checks and the distinct __Host-bm-analytics-session cookie. No live data, credentials, sessions, keys, environment files or backups belong in Git. Server-local copying only; never relay production data through the Mac.
 
 Both apps/mobile (React Native Android/iOS) and MapIntelApp (native Android plus UI) are included. Keep their BM origin, cookie and distinct application identifiers when changing mobile code.
