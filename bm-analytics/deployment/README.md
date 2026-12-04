@@ -51,4 +51,6 @@ Private originals, coverage and overviews live under data/estates/alaf-baru. Aut
 
 The preparation script creates a private manifest. The initial-only BM import verifies checksums, refuses existing estates, publishes the estate last and checks Test Estate counts. User grants remain unchanged. Never rerun against an existing estate. Backups remain on the server under /home/bm_analytics/backups/before-alaf-baru-20261204.
 
-Focused survey/raster/access/grid checks passed. Full regression initially passed 232/238: five unchanged AI checks encounter the existing 17 November pricing expiry guard; AI remains unconfigured. One missing inherited IoT preparation helper was restored from parent source.
+Final focused checks passed 12/12. The regression suite excluding the unchanged AI test file passed 230/230 after restoring the inherited IoT helper. The full initial run exposed five AI checks blocked by the existing 17 November pricing expiry guard; that guard was preserved and AI remains unconfigured.
+
+Publication must preserve the package-manager symlinks in node_modules (use cp -a, not recursive dereferencing). A first attempt with dereferenced dependencies failed to load MongoDB; the old BM release was restored before any estate import or frontend publication. Both public health endpoints returned 200 afterward. Complete checksum validation and record the live import receipt before calling Alaf Baru published.
