@@ -20,9 +20,9 @@ export const accessMenus = [
   ['history','Map history',['view']],
   ['sources','Map sources',['view','add','edit']],
   ['decisions','Decision support & analytics',['view']],
-  ['geospatial','Geospatial Analysis',['view','add']],
+  ['geospatial','Geospatial Analysis',['view','add','edit','delete']],
 ];
-export const dataMenus = ['materials','ledger','crop-receipts','imports','blocks','harvesting','field','monthly','names','yearly','wages','vehicles','trial-balance','comments'];
+export const dataMenus = ['geospatial','materials','ledger','crop-receipts','imports','blocks','harvesting','field','monthly','names','yearly','wages','vehicles','trial-balance','comments'];
 export const isSuperuser = access => access?.isSuperuser === true;
 export function permitted(access, estateId, menu, action = 'view') {
   if (isSuperuser(access)) return true;

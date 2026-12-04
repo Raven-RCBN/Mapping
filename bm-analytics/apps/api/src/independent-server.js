@@ -19,16 +19,8 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 'loopback');
 app.use('/api/v1/users', auth.router);
-// This application is permanently scoped to its independent Oban dataset.
-app.use('/api/EstateAtlas', (req, res, next) => {
-  const estateId = 'f7b09538-fd0c-4ac3-b3ba-b6bf90e400ae';
-  const pathEstate = req.path.match(/^\/estates\/([^/]+)/)?.[1];
-  if ((req.query.estateId && req.query.estateId !== estateId) || (pathEstate && pathEstate !== estateId))
-    return res.status(404).json({ error: 'Estate not found.' });
-  if (req.method === 'POST' && /^\/(estates|user-access\/locations)\/?$/.test(req.path))
-    return res.status(403).json({ error: 'BM Analytics is scoped to Oban Nigeria.' });
-  next();
-});
+// Estate access is enforced by authentication and per-estate menu permissions.
+// The user authorized adding Alaf Baru alongside Test Estate.
 installSustainabilityFeed(app, {express, models:sustainabilityModels, dataDir:process.env.DATA_DIR, readMosaicTile:sustainabilityMosaicTile, secureStoredFile:sustainabilityStoredFile});
 app.use(await createApp({
   production: true, authMode: 'mapping-session', authenticate: auth.authenticate,

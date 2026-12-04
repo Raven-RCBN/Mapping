@@ -1,3 +1,4 @@
+import {createMapSurveyModels} from './map-surveys.js';
 import {createOperationModels} from './operations.js';
 import mongoose from "mongoose";
 import {currencyCodes} from "../../../../packages/shared/currency.js";
@@ -33,6 +34,8 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
     boundaryDate: String,
     source: String,
     qgis: Boolean,
+    boundaryStatus:String,
+    mappingNote:String,
     workbookImportId: String,
     gisImportId: String,
   });
@@ -40,6 +43,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
     _id: String,
     estateId: { type: String, required: true, index: true },
     name: String,
+    blockCode:String,
     kind: {
       type: String,
       enum: [
@@ -64,6 +68,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
       levels: [{ _id: false, cols: Number, rows: Number, indexOffset: Number,
         xmin: Number, ymin: Number, xmax: Number, ymax: Number }],
     },
+    rasterPyramid: {path:String, overviewPath:String, table:String, sha256:String, origin:[Number], pixelSize:[Number], maxZoom:Number, levels:[{_id:false,zoom:Number,cols:Number,rows:Number,synthetic:Boolean}]},
     cloudPercent: Number,
     resolution: Number,
     attribution: String,
@@ -126,6 +131,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
   });
   const Source = model("MappingSource", {
     _id: String,
+    blockCode:String,
     estateId: { type: String, index: true },
     name: String,
     type: String,
@@ -174,6 +180,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
     blockCode: { type: String, required: true },
     plantingYear: String,
     plantingYearDescription: String,
+    sourceGroupCode:String,boundaryStatus:String,
     sourceSql:Schema.Types.Mixed,pdfSurveyAreaHa:Number,palmCountSource:String,metricSource:String,referenceHa:Number,referenceDate:String,
     blockStatus: String,
     plantedHectares: Number,
@@ -362,6 +369,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
   ensureIndex(DocumentRow,{estateId:1,importId:1,sequence:1},{unique:true});
   ensureIndex(DocumentRow,{estateId:1,importId:1,highlight:1,sequence:1});
   return {
+    ...createMapSurveyModels(model, Schema, ensureIndex),
     ...createOperationModels(model, Schema, ensureIndex), ...createTrialBalanceModels(model, Schema, ensureIndex), ...createVehicleModels(model, Schema, ensureIndex),
     DocumentImport, DocumentRow, GeospatialReport, GeospatialRow,
     Estate,
@@ -383,7 +391,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
     AnnualRainfall,
   };
 }
-export const {StockIssue,LedgerEntry,CropReceipt,DocumentImport,DocumentRow,GeospatialReport,GeospatialRow,TrialBalanceSummary,TrialBalanceDetail,
+export const {MapSurveyGroup,MapSourceFile,BlockObservation,StockIssue,LedgerEntry,CropReceipt,DocumentImport,DocumentRow,GeospatialReport,GeospatialRow,TrialBalanceSummary,TrialBalanceDetail,
   Vehicle,
   VehicleImport,
   VehicleTransaction,

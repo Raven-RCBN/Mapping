@@ -16,9 +16,11 @@ export default function EstatePicker({ onAdd }) {
       0
     ),
     area = estates.reduce((n, e) => n + (e.totalAreaHa || 0), 0);
+  const provisional=estates.some(e=>e.boundaryStatus==='imagery_coverage_unverified');
+  const areaKnown=estates.length>0&&estates.every(e=>e.totalAreaHa!=null&&Number.isFinite(e.totalAreaHa));
   const exportReady =
     (!data.paged || data.offline || workspaceEstate === selected[0]) &&
-    !!estates[0]?.boundary?.features?.length;
+    !!estates[0]?.boundary?.features?.length && !provisional;
   function downloadBoundary() {
     try {
       const result = exportBoundary(estates[0]);
@@ -106,7 +108,7 @@ export default function EstatePicker({ onAdd }) {
                       </span>
                       <span className="estate-data-status">
                         {e.boundary?.features?.length ?? e.blockCount ?? 0}{" "}
-                        blocks
+                        {e.boundaryStatus==='imagery_coverage_unverified'?'source groups':'blocks'}
                       </span>
                     </label>
                   ))}
@@ -150,10 +152,10 @@ export default function EstatePicker({ onAdd }) {
       </div>
       <div className="context-facts">
         <span>
-          <b>{count}</b> blocks
+          <b>{count}</b> {provisional?'source groups':'blocks'}
         </span>
         <span>
-          <b>{area.toLocaleString("en", { maximumFractionDigits: 2 })}</b> ha
+          <b>{areaKnown?area.toLocaleString("en", { maximumFractionDigits: 2 }):'Not supplied'}</b> {areaKnown?'ha':'area'}
         </span>
         <span className="reference">
           {data.offline ? "Offline package" : "Estate map workspace"}
@@ -164,7 +166,7 @@ export default function EstatePicker({ onAdd }) {
             disabled={!exportReady}
             onClick={downloadBoundary}
             aria-label="Export estate boundaries to Google Earth"
-            title="Download estate boundaries for Google Earth (.kml)"
+            title={provisional?'Surveyed management boundaries have not been supplied':'Download estate boundaries for Google Earth (.kml)'}
           >
             <svg
               viewBox="0 0 24 24"

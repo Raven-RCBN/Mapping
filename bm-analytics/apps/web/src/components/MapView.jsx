@@ -1,3 +1,5 @@
+import useObservationOverlay from '../map/useObservationOverlay';
+import {geoPackageGrid} from '../map/geopackage-grid';
 import useSurveyOverlay from '../map/useSurveyOverlay';
 import useMapFocus from '../map/useMapFocus';
 import GpsNavigation from './GpsNavigation';
@@ -159,6 +161,7 @@ export default function MapView({
       map.dispose();
     };
   }, []);
+  const observationNotice=useObservationOverlay(mapRef,selected.length===1?selected[0]:null,state.showPestDisease===true,data.offline);
   useEffect(() => {
     const map=mapRef.current;
     const previous=analyticsFitRef.current;
@@ -458,9 +461,10 @@ export default function MapView({
             await raster(a);
             if (cancelled || data.offline || !a.tilePyramid) continue;
             const levels = a.tilePyramid.levels;
+            const gpkg=a.tilePyramid.format==='gpkg-pixels'?geoPackageGrid(a.id,a.tilePyramid):null;
             const source = new XYZ({
-              projection: "EPSG:4326", wrapX: false,
-              tileGrid: new TileGrid({
+              projection: gpkg?.projection || "EPSG:4326", wrapX: false,
+              tileGrid: gpkg?.tileGrid || new TileGrid({
                 origins: levels.map(l => [l.xmin, l.ymax]),
                 resolutions: levels.map(l => (l.xmax - l.xmin) / (l.cols * 256)),
                 sizes: levels.map(l => [l.cols, l.rows]), tileSize: 256,
@@ -697,6 +701,7 @@ export default function MapView({
           <BlockInformation blocks={data.blocks||[]} estates={estates} selection={blockSelection} onClose={closeBlock} offline={data.offline} compact/>
         </div>,popupElement)}
       <div className={"map-layer-panel " + (collapsed ? "collapsed" : "")}>
+        {estates.some(e=>selected.includes(e.id)&&e.boundaryStatus==='imagery_coverage_unverified')&&<p className="source-note" style={{fontSize:11,lineHeight:1.4}}>Image coverage outlines only — management boundaries, planted area and palm counts are unverified.</p>}
         <h3>
           Map layers{" "}
           <button
@@ -725,6 +730,8 @@ export default function MapView({
                 </button>
               ))}
             </div>
+            {state.data.access?.isSuperuser||state.data.access?.permissions?.[selected[0]]?.geospatial?.includes('view')?<label style={{display:'block',fontSize:12,marginTop:8}}><input type="checkbox" checked={state.showPestDisease===true} onChange={e=>dispatch(patch({showPestDisease:e.target.checked}))}/> Supplied pest &amp; disease observations</label>:null}
+            {observationNotice&&<p role="status" style={{fontSize:11,lineHeight:1.4}}>{observationNotice}</p>}
             {base === "topography" && (
               <>
                 <select

@@ -46,7 +46,7 @@ export function installEstateRecords(api,models,config){
  api.get('/estate-records/:model/:id',async(req,res)=>{const ctx=await scope(req),r=await read(req,ctx);res.json({...await publicRow(ctx.def,r),name:ctx.def.name,columns:ctx.def.columns.map(c=>({...c,readonly:immutable(ctx.def,c)}))});});
  async function dependencies(def,old){
   const e={estateId:old.estateId};let found=false;
-  if(def.model==='Block')found=await models.HarvestingActivity.exists({...e,blockId:old._id})||await models.FieldActivity.exists({...e,blockId:old._id});
+  if(def.model==='Block')found=(models.MapSurveyGroup&&await models.MapSurveyGroup.exists({estateId:old.estateId,blockCode:old.blockCode}))||await models.HarvestingActivity.exists({...e,blockId:old._id})||await models.FieldActivity.exists({...e,blockId:old._id});
   if(def.model==='ProductionName')found=await models.MonthlyProduction.exists({...e,sourceBlockId:old._id})||await models.YearlyProduction.exists({...e,sourceBlockId:old._id})||await models.ProductionComment.exists({...e,sourceBlockId:old._id});
   if(def.model==='Vehicle')found=await models.VehicleUsage.exists({...e,vehicleId:old._id})||await models.VehicleTransaction.exists({...e,vehicleId:old._id});
   if(def.model==='TrialBalanceSummary')found=await models.TrialBalanceDetail.exists({...e,year:old.year,accountKey:old.accountKey});

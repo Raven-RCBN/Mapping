@@ -1,3 +1,5 @@
+import {installMapSurveys} from './service/map-surveys.js';
+import {installRasterTiles} from './service/raster-tiles.js';
 import {installEstateRecords} from './service/estate-records.js';
 import {installEstateWorkbook} from './service/estate-workbook.js';
 import {installIotMovement} from './service/iot-movement.js';
@@ -75,11 +77,12 @@ const clean = (doc) => {
   return { ...rest, id: _id };
 };
 const publicAsset = (a, base = "/api") => {
-  const { _id, file, mosaic, ...rest } = a;
+  const { _id, file, mosaic, rasterPyramid, ...rest } = a;
   return {
     ...rest,
     id: _id,
     url: `${base}/assets/${_id}/file`,
+    ...(rasterPyramid?.levels?.length?{tilePyramid:{format:"gpkg-pixels",url:`${base}/assets/${_id}/raster-tiles/{z}/{x}/{y}`,sha256:rasterPyramid.sha256,origin:rasterPyramid.origin,pixelSize:rasterPyramid.pixelSize,maxZoom:rasterPyramid.maxZoom,levels:rasterPyramid.levels.map(({zoom,cols,rows})=>({zoom,cols,rows}))}}:{}),
     mime: file.mime,
     bytes: file.bytes,
     sha256: file.sha256,
@@ -160,6 +163,8 @@ export async function createApp(config) {
   const models = config.models || defaultModels;
   api.use(menuAccess(models));
   installUserAccess(api, models, config);
+  installMapSurveys(api, models, config);
+  installRasterTiles(api, models, config);
   installQueries(api, models, expose);
   archives.install(api);
   installStorage(api, models, config, archives);

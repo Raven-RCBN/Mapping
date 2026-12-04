@@ -11,7 +11,7 @@ import { QueryError } from './performance.js';
 import { secureStoredFile, fileHash, resolveStoredFile } from './files.js';
 
 // Explicit allowlist: credentials, sessions and access grants never enter estate exports.
-const COLLECTIONS = ['Estate', 'Asset', 'Activity', 'Source', 'Block', 'HarvestingActivity',
+const COLLECTIONS = ['MapSurveyGroup','MapSourceFile','BlockObservation','Estate', 'Asset', 'Activity', 'Source', 'Block', 'HarvestingActivity',
   'FieldActivity', 'ProductionName', 'ProductionComment', 'MonthlyProduction',
   'YearlyProduction', 'Wage', 'WageArea', 'BlockManday', 'AnnualRainfall',
   'Vehicle', 'VehicleImport', 'VehicleTransaction', 'VehicleUsage', 'TrialBalanceSummary', 'TrialBalanceDetail', 'GeospatialReport', 'GeospatialRow', 'DocumentImport', 'DocumentRow'];

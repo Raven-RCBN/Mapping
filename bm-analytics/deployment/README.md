@@ -29,7 +29,7 @@ Node 24.22.3 and QGIS binaries are shared immutable tools under /home/deploy_map
 
 Oban estate ID: f7b09538-fd0c-4ac3-b3ba-b6bf90e400ae. Only estate-scoped mapping collections were copied; historical DAFA staging collections and unrelated users were excluded. Admin and Test retain their password hashes and roles; estate lists are restricted to Oban. All source sessions were excluded. Leslie remains unchanged in MapIntel and is absent in BM. Source Oban data files were copied to independent inodes on the same server; no hard links or storage symlinks were used. Seven Oban-specific import source/backup JSON files were also retained server-side after excluding all other estate identifiers. Blank or unrelated imports were omitted. All 383 estate files passed SHA256 comparisons.
 
-The app rejects creation of additional estates and explicit selection of any non-Oban estate. The database and filesystem contain no other estate dataset. Source archives, data and environments never passed through the Mac or entered Git.
+The user authorized adding Alaf Baru on 4 December 2026. Normal estate access checks apply; Test remains restricted to Test Estate. Source archives, data and environments never passed through the Mac or entered Git.
 
 ## Verification
 
@@ -42,3 +42,13 @@ MapIntel kept its original backend PID/start time and frontend HTML hash. Its fo
 ## Future publication
 
 Back up BM state directly on the server before changes. Build this folder's intended Git revision. Publish only BM static files or a new release below BM's releases directory, preserving its external environment and data. Restart only bm-analytics.service for backend changes. Verify both domains afterward. Never run copy-oban.mjs against a nonempty target: it is a guarded initial-copy tool, not a synchronization job. validate.mjs is run with the source environment loaded and module resolution from apps/api; it keeps credentials and record contents on the server and prints only counts/results.
+
+## Alaf Baru — 4 December 2026
+
+MapSurveyGroup, MapSourceFile and BlockObservation records are keyed by estateId and blockCode. A–D are provisional imagery groups, not verified management blocks. Footprints represent approximate image coverage and must never supply planted area or yield denominators. Surveyed area, palm counts, flight dates and production remain unknown. Initial imagery notes are unverified; no pest/disease cases are inferred.
+
+Private originals, coverage and overviews live under data/estates/alaf-baru. Authenticated GeoPackage tiles use Node 24 SQLite and per-axis geographic transforms. Original downloads and observation edits enforce estate and menu permissions. Confirmed observations require evidence; pest/disease records require dates.
+
+The preparation script creates a private manifest. The initial-only BM import verifies checksums, refuses existing estates, publishes the estate last and checks Test Estate counts. User grants remain unchanged. Never rerun against an existing estate. Backups remain on the server under /home/bm_analytics/backups/before-alaf-baru-20261204.
+
+Focused survey/raster/access/grid checks passed. Full regression initially passed 232/238: five unchanged AI checks encounter the existing 17 November pricing expiry guard; AI remains unconfigured. One missing inherited IoT preparation helper was restored from parent source.
