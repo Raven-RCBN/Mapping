@@ -54,3 +54,9 @@ The preparation script creates a private manifest. The initial-only BM import ve
 Final focused checks passed 12/12. The regression suite excluding the unchanged AI test file passed 230/230 after restoring the inherited IoT helper. The full initial run exposed five AI checks blocked by the existing 17 November pricing expiry guard; that guard was preserved and AI remains unconfigured.
 
 Publication must preserve the package-manager symlinks in node_modules (use cp -a, not recursive dereferencing). A first attempt with dereferenced dependencies failed to load MongoDB; the old BM release was restored before any estate import or frontend publication. Both public health endpoints returned 200 afterward. Complete checksum validation and record the live import receipt before calling Alaf Baru published.
+
+### Completed publication
+
+Alaf Baru was imported on 4 December 2026 at 09:55:43 UTC after all eight original-file SHA256 checks and four overview checks passed. Runtime: /home/bm_analytics/app/releases/20261204-alaf-baru-a71c772 with the d4e716b initial-import safeguard. The corrected package symlinks were verified before cutover. Live validation passed 92/92: four groups, eight sources, four imagery assets, four provisional block/name links, four unverified imagery notes, zero invented pest/disease cases, per-block filtering and CSV, original downloads, native zoom 6/10 tiles, overview tiles, Admin visibility and Test denial. Temporary validation sessions were removed. Test Estate collection counts and user grants were preserved. Private receipts: alaf-baru-import-receipt.json and alaf-baru-live-validation.json under the BM app directory.
+
+MapIntel remained at PID 803 and frontend SHA256 84fa5acfafb0252b03567386a67d531eeed6dfa7f8eabbcbda70aa7b6b1c01db. Only BM was restarted/published; its APK download folder was retained.
