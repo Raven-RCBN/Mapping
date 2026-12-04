@@ -6,6 +6,7 @@ const manifest=JSON.parse(await fs.readFile(process.argv[2],'utf8'));const id=ma
 if(id!=='alaf-baru'||process.env.DATA_DIR!=='/home/bm_analytics/app/data')throw Error('Unsafe import target');
 await mongoose.connect(process.env.MONGODB_URI);if(mongoose.connection.name!=='BMAnalytics'||mongoose.connection.port!==27032)throw Error('Wrong database');const models=createModels();
 if(await models.Estate.exists({_id:id})||await models.Estate.exists({nameKey:manifest.name.toLowerCase()}))throw Error('Estate already exists; initial import will not overwrite it');
+for(const [name,model]of Object.entries(models))if(name!=='Estate'&&await model.exists({estateId:id}))throw Error('Existing estate-scoped records found; reconcile before initial import: '+name);
 const hash=async filename=>{const h=createHash('sha256');for await(const chunk of createReadStream(filename))h.update(chunk);return h.digest('hex')};
 for(const file of manifest.sourceFiles){const full=path.join(process.env.DATA_DIR,file.filePath);if(!full.startsWith(process.env.DATA_DIR+'/estates/'+id+'/source/'))throw Error('Unsafe source path');if((await fs.lstat(full)).isSymbolicLink()||(await fs.stat(full)).size!==file.bytes||await hash(full)!==file.sha256)throw Error('Source checksum mismatch: '+file.filename);console.log('Verified source '+file.filename);}
 for(const group of manifest.groups){const p=path.join(process.env.DATA_DIR,'estates',id,group.overview);if(await hash(p)!==group.overviewSha256)throw Error('Overview checksum mismatch');}
