@@ -1,3 +1,4 @@
+import {ImportedBlockInformation} from './ImportedMapData';
 import MapSurveyTables from './MapSurveyTables';
 import RecordActions from './RecordActions';
 import EstateWorkbook from './EstateWorkbook';
@@ -48,9 +49,9 @@ const format = (value, key) =>
     : ["workDate", "plantedDate"].includes(key)
     ? label(value)
     : String(value);
-export function BlockInformation({ blocks, selection, estates, onClose, offline, compact=false }) {
+export function BlockInformation({ blocks, selection, estates, onClose, offline, compact=false, onOpenMapData }) {
   const {can}=useAccess(selection?.split("::")[0]);
-  if (!can("blocks")) return null;
+  if (!can("blocks")&&!can("geospatial")) return null;
   if (!selection)
     return (
       <div className="block-info-hint">
@@ -64,6 +65,8 @@ export function BlockInformation({ blocks, selection, estates, onClose, offline,
       (b.blockCode === code || b.mapBlockNames?.includes(code))
   );
   const estate = estates.find((e) => e.id === estateId);
+  if(estate?.boundaryStatus==='imagery_coverage_unverified'&&can('geospatial'))return <ImportedBlockInformation key={selection} estateId={estateId} code={code} estateName={estate?.name} onClose={onClose} offline={offline} onOpenData={onOpenMapData}/>;
+  if(!can('blocks'))return null;
   return (
     <>{!compact&&can("comments")&&<BlockComments key={selection} estateId={estateId} code={code} offline={offline}/>}<section className="block-info" aria-label="Selected block information">
       <div className="block-info-heading">
@@ -111,6 +114,7 @@ export default function DataTables({
   vehicleEstateId,
   role,
   initialTab = "blocks",
+  initialBlock = "",
 }) {
   const {can} = useAccess(productionEstateId || vehicleEstateId);
   const mapTabs=['map-surveys','map-files','block-observations','pest-disease'];
@@ -263,7 +267,7 @@ export default function DataTables({
       ? r.mapBlockNames?.join(", ") || "Pending"
       : format(r[key], key);
   if (!allowedTab(tab)) return <p>This table is not enabled for your account.</p>;
-  if(productionTab) return <div className="data-tables"><div className="table-tabs" role="tablist">{tabs.map(([id,name])=><button key={id} role="tab" aria-selected={tab===id} onClick={()=>{setTab(id);reset();setQuery('');}}>{name}</button>)}</div>{!mapTabs.includes(tab)&&!popup&&<EstateWorkbook key={vehicleEstateId||'none'} estateId={vehicleEstateId} tab={tab}/>}{mapTabs.includes(tab)?<MapSurveyTables key={`${productionEstateId}-${tab}`} estateId={productionEstateId} view={tab} onMap={onSelectBlock}/>:['materials','ledger','crop-receipts'].includes(tab)?<OperationTables key={`${productionEstateId}-${tab}`} estateId={productionEstateId} kind={tab} onMap={onSelectBlock}/>:tab==='imports'?<DocumentImports key={productionEstateId} estateId={productionEstateId} upload/>:tab==='trial-balance'?<TrialBalanceTables key={vehicleEstateId||'choose-estate'} estateId={vehicleEstateId}/>:tab==='vehicles'?<VehicleTables key={vehicleEstateId||'choose-estate'} estateId={vehicleEstateId}/>:tab==='comments'?<BlockComments key={productionEstateId} estateId={productionEstateId} table role={role} onMap={onSelectBlock}/>:tab==='wages'?<WagesTables key={productionEstateId} estateId={productionEstateId} role={role} onMap={onSelectBlock}/>:<ProductionTables key={productionEstateId} estateId={productionEstateId} role={role} view={tab} onMap={onSelectBlock}/>}</div>;
+  if(productionTab) return <div className="data-tables"><div className="table-tabs" role="tablist">{tabs.map(([id,name])=><button key={id} role="tab" aria-selected={tab===id} onClick={()=>{setTab(id);reset();setQuery('');}}>{name}</button>)}</div>{!mapTabs.includes(tab)&&!popup&&<EstateWorkbook key={vehicleEstateId||'none'} estateId={vehicleEstateId} tab={tab}/>}{mapTabs.includes(tab)?<MapSurveyTables key={`${productionEstateId}-${tab}`} estateId={productionEstateId} view={tab} initialBlock={initialBlock} onMap={onSelectBlock}/>:['materials','ledger','crop-receipts'].includes(tab)?<OperationTables key={`${productionEstateId}-${tab}`} estateId={productionEstateId} kind={tab} onMap={onSelectBlock}/>:tab==='imports'?<DocumentImports key={productionEstateId} estateId={productionEstateId} upload/>:tab==='trial-balance'?<TrialBalanceTables key={vehicleEstateId||'choose-estate'} estateId={vehicleEstateId}/>:tab==='vehicles'?<VehicleTables key={vehicleEstateId||'choose-estate'} estateId={vehicleEstateId}/>:tab==='comments'?<BlockComments key={productionEstateId} estateId={productionEstateId} table role={role} onMap={onSelectBlock}/>:tab==='wages'?<WagesTables key={productionEstateId} estateId={productionEstateId} role={role} onMap={onSelectBlock}/>:<ProductionTables key={productionEstateId} estateId={productionEstateId} role={role} view={tab} onMap={onSelectBlock}/>}</div>;
   return (
     <div className="data-tables">
       <div className="table-tabs" role="tablist">

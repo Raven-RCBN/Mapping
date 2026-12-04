@@ -3452,3 +3452,5 @@ button:disabled {
 .map-observation-form {padding:20px;border:1px solid var(--line);border-radius:12px;margin:20px 0;background:#f7f9f5;}
 .map-observation-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
 .map-observation-form textarea {min-height:90px;margin-bottom:12px;}
+
+.imported-map-summary .summary-scope small{display:inline-block;margin-left:12px;color:#6b7f70}.imported-map-summary .stats article{min-width:0}.imported-map-summary .stats .map-data-missing{font-size:24px;line-height:1.3;margin-top:10px}.imported-block-information h4{font-size:13px;margin:16px 0 8px}.map-source-list{padding-left:16px;margin:8px 0}.map-source-list li{margin:10px 0;overflow-wrap:anywhere}.map-source-list small{display:block;margin-top:4px;color:#63796b}.map-review-note{background:#f4f7f1;padding:10px;border-radius:6px;margin:8px 0;font-size:12px}.map-review-note p{margin:6px 0;line-height:1.5}.map-data-caution{font-size:11px;color:#63796b;line-height:1.5}.imported-block-information .row-actions{gap:8px;flex-wrap:wrap}

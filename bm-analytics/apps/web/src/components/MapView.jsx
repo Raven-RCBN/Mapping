@@ -50,6 +50,7 @@ export default function MapView({
   requestedRecord,
   onImport,
   onOffline,
+  onOpenMapData,
   productionHighlights = [],
   analyticsHighlights = null,
 }) {
@@ -161,6 +162,7 @@ export default function MapView({
       map.dispose();
     };
   }, []);
+  const imageryOnly=estates.some(e=>selected.includes(e.id)&&e.boundaryStatus==='imagery_coverage_unverified');
   const observationNotice=useObservationOverlay(mapRef,selected.length===1?selected[0]:null,state.showPestDisease===true,data.offline);
   useEffect(() => {
     const map=mapRef.current;
@@ -698,7 +700,7 @@ export default function MapView({
         )}
       {!popup&&blockSelection&&blockDetailsOpen&&createPortal(
         <div className="map-block-popup" role="dialog" aria-label="Block details" onKeyDown={e=>{if(e.key==='Escape')closeBlock();}}>
-          <BlockInformation blocks={data.blocks||[]} estates={estates} selection={blockSelection} onClose={closeBlock} offline={data.offline} compact/>
+          <BlockInformation blocks={data.blocks||[]} estates={estates} selection={blockSelection} onClose={closeBlock} offline={data.offline} onOpenMapData={onOpenMapData} compact/>
         </div>,popupElement)}
       <div className={"map-layer-panel " + (collapsed ? "collapsed" : "")}>
         {estates.some(e=>selected.includes(e.id)&&e.boundaryStatus==='imagery_coverage_unverified')&&<p className="source-note" style={{fontSize:11,lineHeight:1.4}}>Image coverage outlines only — management boundaries, planted area and palm counts are unverified.</p>}
@@ -830,14 +832,14 @@ export default function MapView({
       )}
       <div className="map-caption" style={base==='satellite'&&images.length?{maxWidth:'calc(100% - 32px)',flexWrap:'wrap'}:undefined}>
         <span className="status-dot" />
-        <b>{label(date)}</b>
+        <b>{base==='reference'&&imageryOnly?'Supplied aerial imagery':label(date)}</b>
         <span style={base==='satellite'&&images.length?{display:'block'}:undefined}>
           {base==='satellite'&&images.length
             ? images.map(image=>image.name||`Satellite capture ${label(image.acquiredAt)}`).join(' · ')
             : data.offline
             ? (base==='reference'?'Offline · saved estate mosaic':'Offline map')
             : base === "reference"
-            ? "Activity date · reference mosaic"
+            ? (imageryOnly?'Flight date not supplied · see selected group map data':'Activity date · reference mosaic')
             : base === "road"
             ? "Activity date · current road map"
             : "Map + activity timeline"}

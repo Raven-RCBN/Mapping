@@ -1,3 +1,4 @@
+import {ImportedMapSummary} from './components/ImportedMapData';
 import {userAccessLanding} from './permission-selection';
 import {focusEstateMap} from './map-navigation';
 import GeospatialAnalysis from './components/GeospatialAnalysis';
@@ -103,6 +104,7 @@ export default function App() {
   const dataView = searchParams.get("view") === "data";
   const archiveView = searchParams.get("view") === "archive";
   const storageView = archiveView || searchParams.get("view") === "storage";
+  const openMapData = (tab,blockCode) => setSearchParams({view:'data',tab,...(blockCode?{group:blockCode}:{})});
   const openMap = () => setSearchParams({});
   const openData = () => setSearchParams({ view: "data" });
   const s = useSelector((s) => s),
@@ -626,7 +628,8 @@ export default function App() {
                 key={s.selected.join(",")}
                 productionEstateId={!s.data.offline?s.selected[0]:null}
                 vehicleEstateId={!s.data.offline&&s.selected.length===1?s.selected[0]:null}
-                initialTab={['imports','monthly','parameters','names','yearly','wages','vehicles','trial-balance'].includes(searchParams.get('tab'))?searchParams.get('tab'):'blocks'}
+                initialTab={['map-surveys','map-files','block-observations','pest-disease','imports','monthly','parameters','names','yearly','wages','vehicles','trial-balance'].includes(searchParams.get('tab'))?searchParams.get('tab'):'blocks'}
+                initialBlock={searchParams.get('group')||''}
                 role={s.data.access.role}
                 server={s.data.paged ? { estates: s.selected.join(",") } : null}
                 blocks={(s.data.blocks || []).filter((b) =>
@@ -642,13 +645,13 @@ export default function App() {
           )}
           {mapVisible && (
             <div>
-              <div hidden={mapSurface==='iot'}><SummaryCards
+              <div hidden={mapSurface==='iot'}>{s.data.estates.find(e=>e.id===s.selected[0])?.boundaryStatus==='imagery_coverage_unverified'&&can('geospatial')?<ImportedMapSummary key={s.selected[0]+'-'+(s.selectedBlock||s.block)} estateId={s.selected[0]} estateName={s.data.estates.find(e=>e.id===s.selected[0])?.name} blockCode={(s.selectedBlock||(s.block!=='all'?s.block:''))?.split('::')[1]} offline={s.data.offline} onOpenData={openMapData}/>:<SummaryCards
                 showEmptyMessage={dashboardTab === "operations"}
                 state={cardState}
                 scope={scope}
                 offline={s.data.offline}
                 onReview={() => dispatch(patch({ review: true }))}
-              /></div>
+              />}</div>
               {s.mapLoading && mapSurface!=='iot' && (
                 <p role="status">Loading selected activity window…</p>
               )}
@@ -711,6 +714,7 @@ export default function App() {
                         }
                         onImport={() => setDialog({ type: "import" })}
                         onOffline={() => setDialog({ type: "offline" })}
+                        onOpenMapData={openMapData}
                       />
                     ) : (
                       <div
