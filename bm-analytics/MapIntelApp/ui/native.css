@@ -138,3 +138,5 @@ button {
   font-size: 11px;
   color: #49683a;
 }
+
+.mobile-map-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mobile-map-facts dt{font-size:12px;color:#617464}.mobile-map-facts dd{margin:4px 0;font-weight:600}[aria-label="Saved block map data"] li{overflow-wrap:anywhere;margin:8px 0}

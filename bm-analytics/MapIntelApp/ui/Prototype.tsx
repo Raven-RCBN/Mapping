@@ -146,30 +146,10 @@ function EstateMap({
     m.getLayers().clear();
     const format = new GeoJSON();
     if (mode !== "Road map") {
-      const bounds =
-        mode === "Estate mosaic"
-          ? imagery.mosaic.bounds
-          : mode === "Topography"
-            ? imagery.terrain
-            : (imagery as any)[date].bounds;
-      const src =
-        mode === "Estate mosaic"
-          ? "mosaic.webp"
-          : mode === "Topography"
-            ? "terrain.png"
-            : date + ".png";
-      const source = new ImageStatic({
-        url: "/estate/" + src,
-        imageExtent: transformExtent(
-          [bounds[0][1], bounds[0][0], bounds[1][1], bounds[1][0]],
-          "EPSG:4326",
-          "EPSG:3857",
-        ),
-      });
-      setImageStatus("loading");
-      source.on("imageloadend", () => setImageStatus("ready"));
-      source.on("imageloaderror", () => setImageStatus("unavailable"));
-      m.addLayer(new ImageLayer({ source }));
+      const mosaicLayers=(imagery as any).mosaics;
+      const imageLayers=mode==='Estate mosaic'&&mosaicLayers?.length?mosaicLayers: [{url:'/estate/'+(mode==='Estate mosaic'?'mosaic.webp':mode==='Topography'?'terrain.png':date+'.png'),bounds:mode==='Estate mosaic'?imagery.mosaic?.bounds:mode==='Topography'?imagery.terrain:(imagery as any)[date]?.bounds}];
+      setImageStatus('loading');let remaining=imageLayers.length;
+      for(const image of imageLayers){if(!image.bounds){setImageStatus('unavailable');continue;}const bounds=image.bounds;const source=new ImageStatic({url:image.url,imageExtent:transformExtent([bounds[0][1],bounds[0][0],bounds[1][1],bounds[1][0]],'EPSG:4326','EPSG:3857')});source.on('imageloadend',()=>{if(--remaining===0)setImageStatus('ready');});source.on('imageloaderror',()=>setImageStatus('unavailable'));m.addLayer(new ImageLayer({source}));}
     } else setImageStatus("ready");
     for (const [key, collection] of Object.entries(geo)) {
       if (!layers[key]) continue;
@@ -669,6 +649,11 @@ export default function Prototype() {
     [],
   );
   const block = production.blocks.find((b) => b.blockCode === selected);
+  const savedMapData=(window as any).__MAPINTEL_DATA__?.mapData||{};
+  const survey=savedMapData.surveys?.find((row:any)=>row.blockCode===selected);
+  const groupFiles=(savedMapData.files||[]).filter((row:any)=>row.blockCode===selected);
+  const groupNotes=(savedMapData.observations||[]).filter((row:any)=>row.blockCode===selected);
+
   function nav(t: Tab) {
     if (t === "Map" && tab === "Production") setFertiliserLayer(null);
     setTab(t);
@@ -762,7 +747,7 @@ export default function Prototype() {
         String(f.properties.blockName).toLowerCase() === code.toLowerCase(),
     );
     if (!b) {
-      setMessage("No matching saved block. Try A10, E14 or F17.");
+      setMessage("No matching block in this saved estate. Choose one of the suggested blocks.");
       return;
     }
     setSelected(b.properties.blockName);
@@ -784,7 +769,7 @@ export default function Prototype() {
         Download once. Keep exploring without mobile data.
       </p>
       <article className="saved-estate-card">
-        <img src="/estate/mosaic.webp" alt="Test Estate estate imagery overview" />
+        <img src="/estate/mosaic.webp" alt={(live?.estateName||"Estate")+" imagery overview"} />
         <div>
           <h3>{live?.estateName || "Test Estate"}</h3>
           <p>Boundaries, GIS layers & imagery</p>
@@ -797,8 +782,8 @@ export default function Prototype() {
       <div className="offline-includes">
         {[
           geo.blocks.features.length + " mapped blocks & estate layers",
-          "Latest satellite image & mosaic overview",
-          "Terrain overview",
+          ((imagery as any).mosaics?.length||1)+" saved imagery overview(s)",
+          ...(imagery.terrain?["Terrain overview"]:[]),
           "Historical production & analytics",
         ].map((t) => (
           <p key={t}>
@@ -898,7 +883,7 @@ export default function Prototype() {
         </button>
       </header>
       <div className="estate-header">
-        <button onClick={() => setSheet("estate")} className="estate-select">
+        <button onClick={() => bridge?.chooseEstate?bridge.chooseEstate():setSheet("estate")} className="estate-select">
           <span className="eyebrow">YOUR ESTATE</span>
           <strong>
             {live?.estateName || "Test Estate"} <ChevronDownIcon />
@@ -1062,12 +1047,12 @@ export default function Prototype() {
                     ? fertiliserLayer.details?.[selected]
                       ? `${num(fertiliserLayer.details[selected].quantity, 2)} ${fertiliserLayer.quantityUnit} · ${num(fertiliserLayer.details[selected].value, 2)} ${fertiliserLayer.unit}`
                       : "No fertiliser records for this selection"
-                    : block
+                    : survey ? `Approx. imagery coverage ${num(survey.imageryFootprintHa,2)} ha · unverified boundaries` : block
                       ? `${num(block.plantedHectares, 2)} ha · ${block.plantingYear || "Year unavailable"}`
                       : "No linked block details"}
                 </p>
               </div>
-              {fertiliserLayer ? (
+              {survey&&!fertiliserLayer?<button className="outline-button" onClick={()=>setSheet('mapdata')}>Map details<ArrowRightIcon/></button>:fertiliserLayer ? (
                 <button
                   className="outline-button"
                   onClick={() => {
@@ -1106,11 +1091,11 @@ export default function Prototype() {
             <div className="map-summary">
               <div>
                 <strong>{geo.blocks.features.length}</strong>
-                <span>Mapped blocks</span>
+                <span>{live?.boundaryStatus==='imagery_coverage_unverified'?'Imagery source groups':'Mapped blocks'}</span>
               </div>
               <div>
                 <strong>
-                  {num(live ? live.areaHa : 4488.158357, 2)} <small>ha</small>
+                  {(live?.boundaryStatus==='imagery_coverage_unverified'?'Not supplied':num(live ? live.areaHa : 4488.158357, 2))} <small>ha</small>
                 </strong>
                 <span>Planted GIS area</span>
               </div>
@@ -1554,6 +1539,7 @@ export default function Prototype() {
             account: "Account & access",
             connection: "Connection",
             estate: "Your estates",
+            mapdata: "Block / group map data",
             offline: "Offline maps",
             location: "Your location",
           }[sheet] || ""
@@ -1561,6 +1547,8 @@ export default function Prototype() {
         snap={sheet === "layers" || sheet === "offline" ? 0.79 : 0.63}
       >
         <div className="sheet-content">
+          {sheet==='mapdata'&&survey&&<section aria-label="Saved block map data"><h3>Group {selected} · {live?.estateName}</h3><p>Imagery source group. Coverage is approximate, not planted or surveyed area.</p><dl className="mobile-map-facts">{[['Approx. image coverage',num(survey.imageryFootprintHa,2)+' ha'],['Encoded image grid',num(survey.encodedGridCmX,2)+' × '+num(survey.encodedGridCmY,2)+' cm/pixel'],['Coordinate system',survey.crs],['Image tiles',num(survey.tileCount)],['Package metadata date',survey.metadataTimestamp?.slice(0,10)||'Not supplied'],['Flight / survey date',survey.acquisitionDate||'Not supplied']].map(([title,value])=><div key={title}><dt>{title}</dt><dd>{value}</dd></div>)}</dl><h3>Source files ({groupFiles.length})</h3><ul>{groupFiles.map((file:any)=><li key={file.id}>{file.filename}{file.metadataOnly?' · metadata only':''}</li>)}</ul><h3>Observations ({groupNotes.length})</h3>{groupNotes.map((note:any)=><article key={note.id}><strong>{note.category.replaceAll('_',' ')} · {note.status}</strong><p>{note.observation}</p></article>)}<p>Planted area, palm counts and diagnoses require separate verified records. Pixel size is not positional accuracy.</p></section>}
+
           {sheet === "layers" && (
             <>
               <div className="layer-modes">
@@ -1571,7 +1559,7 @@ export default function Prototype() {
                     "Topography",
                     "Estate mosaic",
                   ] as Mode[]
-                ).map((v) => (
+                ).filter(v=>v==='Road map'||v==='Estate mosaic'&&!!imagery.mosaic||v==='Topography'&&!!imagery.terrain||v==='Satellite'&&!!(imagery as any)[date]).map((v) => (
                   <button
                     className={mode === v ? "active" : ""}
                     key={v}
@@ -1614,14 +1602,14 @@ export default function Prototype() {
           )}
           {sheet === "search" && (
             <>
-              <p className="subtext">Find a block in the saved Test Estate map.</p>
+              <p className="subtext">Find a block in the saved {live?.estateName||"estate"} map.</p>
               <label className="search-field">
                 <MagnifyingGlassIcon />
                 <KeyboardInput
                   onBlur={() => keyboard.hide()}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="e.g. E14"
+                  placeholder="Block / group code"
                   aria-label="Block code"
                 />
               </label>
@@ -1630,7 +1618,7 @@ export default function Prototype() {
                 <ArrowRightIcon />
               </button>
               <Carousel ariaLabel="Suggested blocks">
-                {["A10", "E14", "F17", "J20"].map((code) => (
+                {[...new Set(geo.blocks.features.map((f:any)=>String(f.properties.blockName)))].slice(0,4).map((code) => (
                   <button
                     className="date-chip"
                     key={code}
