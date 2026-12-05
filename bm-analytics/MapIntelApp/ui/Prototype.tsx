@@ -1,3 +1,7 @@
+import {geoPackageGrid} from './geopackage-grid';
+import TileLayer from 'ol/layer/Tile';
+import XYZ from 'ol/source/XYZ';
+import TileGrid from 'ol/tilegrid/TileGrid';
 import CompactSelect from "./CompactSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -117,6 +121,8 @@ function EstateMap({
   fertiliserLayer: any;
 }) {
   const [imageStatus, setImageStatus] = useState("ready");
+  const [detailStatus,setDetailStatus]=useState("overview");
+  const [detailTiles,setDetailTiles]=useState(0);
   const el = useRef<HTMLDivElement>(null),
     map = useRef<Map | null>(null),
     selectRef = useRef(onSelect);
@@ -144,12 +150,14 @@ function EstateMap({
     const m = map.current;
     if (!m) return;
     m.getLayers().clear();
+    let stopped=false,loadedTiles=0;setDetailTiles(0);setDetailStatus("overview");
     const format = new GeoJSON();
     if (mode !== "Road map") {
       const mosaicLayers=(imagery as any).mosaics;
       const imageLayers=mode==='Estate mosaic'&&mosaicLayers?.length?mosaicLayers: [{url:'/estate/'+(mode==='Estate mosaic'?'mosaic.webp':mode==='Topography'?'terrain.png':date+'.png'),bounds:mode==='Estate mosaic'?imagery.mosaic?.bounds:mode==='Topography'?imagery.terrain:(imagery as any)[date]?.bounds}];
       setImageStatus('loading');let remaining=imageLayers.length;
       for(const image of imageLayers){if(!image.bounds){setImageStatus('unavailable');continue;}const bounds=image.bounds;const source=new ImageStatic({url:image.url,imageExtent:transformExtent([bounds[0][1],bounds[0][0],bounds[1][1],bounds[1][0]],'EPSG:4326','EPSG:3857')});source.on('imageloadend',()=>{if(--remaining===0)setImageStatus('ready');});source.on('imageloaderror',()=>setImageStatus('unavailable'));m.addLayer(new ImageLayer({source}));}
+      if(mode==='Estate mosaic')for(const image of imageLayers){const p=image.tilePyramid;if(!p?.levels?.length||!image.assetId)continue;const levels=p.levels,gpkg=p.format==='gpkg-pixels'?geoPackageGrid(image.assetId,p):null;const source=new XYZ({projection:gpkg?.projection||'EPSG:4326',wrapX:false,interpolate:true,tileGrid:gpkg?.tileGrid||new TileGrid({origins:levels.map((l:any)=>[l.xmin,l.ymax]),resolutions:levels.map((l:any)=>(l.xmax-l.xmin)/(l.cols*256)),sizes:levels.map((l:any)=>[l.cols,l.rows]),tileSize:256}),url:'/estate/tiles/'+image.assetId+'/{z}/{x}/{y}.png?v='+p.sha256});source.on('tileloadstart',()=>{if(!stopped&&loadedTiles===0)setDetailStatus('loading');});source.on('tileloadend',()=>{if(!stopped){setDetailTiles(++loadedTiles);setDetailStatus('ready');}});source.on('tileloaderror',()=>{if(!stopped&&loadedTiles===0)setDetailStatus('overview');});m.addLayer(new TileLayer({source,minZoom:17}));}
     } else setImageStatus("ready");
     for (const [key, collection] of Object.entries(geo)) {
       if (!layers[key]) continue;
@@ -256,6 +264,7 @@ function EstateMap({
           style: selectionStyles,
         }),
       );
+    return()=>{stopped=true;};
   }, [mode, date, layers, selected, highlights, fertiliserLayer]);
   useEffect(() => {
     const m = map.current;
@@ -345,10 +354,13 @@ function EstateMap({
         ref={el}
         className="estate-map"
         data-image-status={imageStatus}
+        data-detail-status={detailStatus}
+        data-detail-tiles={detailTiles}
         role="img"
         aria-label="Interactive saved estate map"
         data-scroll-drag="ignore"
       />
+      {mode==='Estate mosaic'&&<div className="mosaic-detail-status" role="status">{detailStatus==='ready'?'Detailed imagery loaded':detailStatus==='loading'?'Loading detailed imagery…':'Saved overview · zoom in online for more detail'}</div>}
       {imageStatus === "loading" && (
         <div className="map-loading" role="status">
           <div className="loading-logo">
@@ -823,9 +835,9 @@ export default function Prototype() {
       </div>
       <p className="source-note">
         {live
-          ? "The permitted maps and reporting data are saved privately on this phone. Internet road tiles and full-resolution online mosaic tiles are excluded. Latest received production month: " +
+          ? "The permitted maps and reporting data are saved privately on this phone. Internet road tiles are excluded. Detailed mosaic tiles load online as you zoom; recently viewed tiles are cached privately (up to 256 MB). Latest received production month: " +
             live.latestMonth
-          : "Saved maps include the latest available imagery and estate layers. Internet road tiles and online mosaic tiles are excluded."}
+          : "Saved maps include the latest available imagery and estate layers. Detailed mosaic tiles load online as you zoom; recently viewed tiles are cached privately (up to 256 MB). Offline areas without cached detail show the saved overview."}
       </p>
       {saved && (
         <button
