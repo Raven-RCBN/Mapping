@@ -1104,14 +1104,14 @@ export default function Prototype() {
           ) : (
             <div className="map-summary">
               <div>
-                <strong>{geo.blocks.features.length}</strong>
+                <strong>{geo.blocks.features.filter((f:any)=>f.properties?.level!=="division").length}</strong>
                 <span>{live?.boundaryStatus==='imagery_coverage_unverified'?'Imagery source groups':'Mapped blocks'}</span>
               </div>
               <div>
                 <strong>
                   {(live?.boundaryStatus==='imagery_coverage_unverified'?'Not supplied':num(live ? live.areaHa : 4488.158357, 2))} <small>ha</small>
                 </strong>
-                <span>Planted GIS area</span>
+                <span>{live?.boundaryStatus==='geopdf_report_boundaries'?'CSI mapped block area':'Planted GIS area'}</span>
               </div>
               <button
                 onClick={() =>

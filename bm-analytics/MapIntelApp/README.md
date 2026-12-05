@@ -39,3 +39,7 @@ The earlier source application's device history in VALIDATION.md is historical; 
 ## Alaf report update — 36.82.109
 
 Select Alaf Baru, sync once, then open Analytics → Geospatial Analysis. Inventory and growth observations are cached for offline use under the existing estate permissions. Original source PDFs and later source-document uploads are available in the webapp. See DEVICE-REPORT-VALIDATION-20261205.md for verification.
+
+## Division/block CSI update — 36.82.110
+
+Map → Find a block lists divisions A–D. Open Block details to choose a block within the division, inspect its inventory and show its source boundary. Map layers → CSI canopy map displays the saved CSI derivative. Clicking a mapped block exposes its hectares, reported palm count and maturity. Inventory source counts and CSI point-marker counts remain separate. See DEVICE-CSI-VALIDATION-20261205.md.

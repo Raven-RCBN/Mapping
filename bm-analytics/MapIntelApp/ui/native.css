@@ -142,3 +142,4 @@ button {
 .mobile-map-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mobile-map-facts dt{font-size:12px;color:#617464}.mobile-map-facts dd{margin:4px 0;font-weight:600}[aria-label="Saved block map data"] li{overflow-wrap:anywhere;margin:8px 0}
 
 .mosaic-detail-status{position:absolute;top:60px;left:12px;z-index:4;max-width:calc(100% - 24px);background:#fffef3eF;color:#244b38;border:1px solid #d8e1d6;border-radius:6px;padding:5px 8px;font-size:11px;pointer-events:none}
+.selection-card{padding:12px 14px;gap:8px}.selection-card>div{min-width:0}.selection-card .outline-button{flex:none;max-width:110px;min-height:44px}.selection-card .clear-selection{position:static;flex:0 0 32px;width:32px;height:44px;padding:6px}
