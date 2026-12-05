@@ -155,7 +155,7 @@ export default function EstatePicker({ onAdd }) {
           <b>{count}</b> {provisional?'source groups':'blocks'}
         </span>
         <span>
-          <b>{areaKnown?area.toLocaleString("en", { maximumFractionDigits: 2 }):'Not supplied'}</b> {areaKnown?'ha':'area'}
+          <b>{areaKnown?area.toLocaleString("en", { maximumFractionDigits: 2 }):'Not supplied'}</b> {areaKnown?`ha${estates.length===1&&estates[0].areaBasis?' · '+estates[0].areaBasis:''}`:'area'}
         </span>
         <span className="reference">
           {data.offline ? "Offline package" : "Estate map workspace"}

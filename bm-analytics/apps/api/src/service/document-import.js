@@ -62,14 +62,15 @@ export function installDocumentImports(api,models,config){
       if(!req.file)throw new QueryError('Choose a file.',400);
       const extension=path.extname(req.file.originalname).slice(1).toLowerCase();if(!documentExtensions.has(extension))throw new QueryError('Use PDF, images, XLSX, XLS, CSV or TSV. Use the map option for GeoJSON.',400);
       const surveyDate=String(req.body.surveyDate||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(surveyDate)||(!Number.isFinite(Date.parse(surveyDate))||new Date(surveyDate).toISOString().slice(0,10)!==surveyDate))throw new QueryError('Choose a valid source date.',400);
-      const sha256=await fileHash(req.file.path),duplicate=await DocumentImport.findOne({estateId,sha256}).lean();if(duplicate)return res.json(duplicate);
+      const sourceDomain=String(req.body.sourceDomain||'');if(sourceDomain&&sourceDomain!=='geospatial')throw new QueryError('Invalid source domain.',400);if(sourceDomain==='geospatial'&&!permitted(req.access,estateId,'geospatial','add'))throw new QueryError('Geospatial upload permission is required.',403);
+      const sha256=await fileHash(req.file.path),duplicate=await DocumentImport.findOne({estateId,sha256}).lean();if(duplicate){if(sourceDomain==='geospatial'&&!duplicate.geospatialSource){await DocumentImport.updateOne({_id:duplicate._id,estateId},{$set:{geospatialSource:true}});duplicate.geospatialSource=true;}const {filePath,...publicDocument}=duplicate;return res.json(publicDocument);}
       const id=randomUUID(),relative=`estates/${estateId}/documents/${id}`,folder=path.join(root,relative);await fs.mkdir(folder,{recursive:true,mode:0o700});
       const filePath=`${relative}/source.${extension}`;await fs.rename(req.file.path,path.join(root,filePath));await fs.chmod(path.join(root,filePath),0o600);
-      const job=await DocumentImport.create({_id:id,estateId,title:String(req.body.title||req.file.originalname).slice(0,200),originalName:path.basename(req.file.originalname).slice(0,200),extension,filePath,sha256,bytes:req.file.size,surveyDate,status:'queued',uploadedBy:req.access.subject,uploadedAt:new Date().toISOString()});
+      const job=await DocumentImport.create({_id:id,estateId,title:String(req.body.title||req.file.originalname).slice(0,200),originalName:path.basename(req.file.originalname).slice(0,200),extension,filePath,sha256,bytes:req.file.size,surveyDate,geospatialSource:sourceDomain==='geospatial',status:'queued',uploadedBy:req.access.subject,uploadedAt:new Date().toISOString()});
       void worker();res.status(202).json(job);
     }catch(e){next(e);}finally{uploads--;if(req.file)await fs.unlink(req.file.path).catch(()=>{});}});
   });
-  api.get('/document-imports',async(req,res)=>{const estateId=await estate(req),before=String(req.query.before||'');const filter={estateId,...(before?{_id:{$lt:before}}:{})};const jobs=await DocumentImport.find(filter).select('-filePath').sort({_id:-1}).limit(26).lean();res.json({items:jobs.slice(0,25),next:jobs.length>25?jobs[24]._id:null});});
+  api.get('/document-imports',async(req,res)=>{const estateId=await estate(req),before=String(req.query.before||'');const filter={estateId,...(req.query.sourceDomain==='geospatial'?{geospatialSource:true}:{}),...(before?{_id:{$lt:before}}:{})};const jobs=await DocumentImport.find(filter).select('-filePath').sort({_id:-1}).limit(26).lean();res.json({items:jobs.slice(0,25),next:jobs.length>25?jobs[24]._id:null});});
   api.get('/document-imports/:id',async(req,res)=>{const job=await find(req);delete job.filePath;res.json(job);});
   api.get('/document-imports/:id/rows',async(req,res)=>{const job=await find(req),after=Number(req.query.after||0);if(!Number.isSafeInteger(after)||after<0)throw new QueryError('Invalid cursor.',400);const filter={estateId:job.estateId,importId:job._id,sequence:{$gt:after}};if(req.query.highlight==='true')filter.highlight=true;if(req.query.sheet)filter.sheet=String(req.query.sheet).slice(0,200);const rows=await DocumentRow.find(filter).sort({sequence:1}).limit(26).lean();res.json({items:rows.slice(0,25),next:rows.length>25?rows[24].sequence:null});});
   api.get('/document-imports/:id/file',async(req,res)=>{const job=await find(req);res.download(await secureStoredFile(root,job.filePath),job.originalName);});
@@ -95,7 +96,7 @@ export function installDocumentImports(api,models,config){
     const job=await find(req);
     if(!permitted(req.access,job.estateId,'geospatial','add'))throw new QueryError('Geospatial Analysis add permission is required.',403);
     const reportId=`document-${job._id}`;
-    if(await models.GeospatialReport.exists({_id:reportId,estateId:job.estateId}))return res.json({reportId});
+    if(await models.GeospatialReport.exists({_id:reportId,estateId:job.estateId})){await DocumentImport.updateOne({_id:job._id,estateId:job.estateId},{$set:{geospatialSource:true}});return res.json({reportId});}
     const sheet=String(req.body.sheet||''),mapping=req.body.mapping||{},skip=Number(req.body.skip||1);
     if(!Number.isInteger(skip)||skip<0||skip>1000)throw new QueryError('Invalid header row count.',400);
     const allowed=['sourceBlockCode','plantingYear','surveyAreaHa','totalPalms','palmsPerHectare','densityCategory','cohort'];
@@ -131,7 +132,7 @@ export function installDocumentImports(api,models,config){
       const findings=text.map(r=>({title:`Source extract · ${r.sheet}`,text:r.cells.join(' ').slice(0,2000),pages:r.sheet.startsWith('Page ')?[r.sourceRow]:[]}));
       const due=new Date(job.surveyDate+'T00:00:00Z');due.setUTCFullYear(due.getUTCFullYear()+1);
       await models.GeospatialReport.create({_id:reportId,estateId:job.estateId,title:job.title,surveyDate:job.surveyDate,reportDate:job.surveyDate,importedAt:job.uploadedAt,nextSurveyDue:due.toISOString().slice(0,10),cadenceMonths:12,sourceFile:job.originalName,sourceFiles:[job.originalName],summary:{},findings,issues:[...job.warnings,'Source date was supplied by the uploader. Extracts are source text, not independently verified recommendations.','No geographic coordinates or boundary polygons were inferred. Table references link only to exact, unambiguous existing blocks.'],files:[{key:'report.pdf',path:job.filePath,mime:job.extension==='pdf'?'application/pdf':'application/octet-stream'}],layers:[]});
-      await DocumentImport.updateOne({_id:job._id},{$set:{status:'applied',appliedAt:new Date().toISOString(),appliedBy:req.access.subject},$unset:{leaseUntil:1}});
+      await DocumentImport.updateOne({_id:job._id},{$set:{status:'applied',geospatialSource:true,appliedAt:new Date().toISOString(),appliedBy:req.access.subject},$unset:{leaseUntil:1}});
       res.json({reportId,rows:count});
     }catch(error){await DocumentImport.updateOne({_id:job._id},{$set:{status:'review'},$unset:{leaseUntil:1}});throw error;}
   });

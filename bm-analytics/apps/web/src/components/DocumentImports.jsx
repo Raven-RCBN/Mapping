@@ -2,9 +2,9 @@ import RecordActions from './RecordActions';
 import {useEffect,useState} from 'react';
 import {api} from '../api';
 import {useAccess} from '../useAccess';
-export default function DocumentImports({estateId,upload=false,date=new Date().toISOString().slice(0,10),onReload}){
+export default function DocumentImports({estateId,upload=false,date=new Date().toISOString().slice(0,10),onReload,sourceDomain}){
   const {can}=useAccess(estateId),[jobs,setJobs]=useState([]),[job,setJob]=useState(null),[rows,setRows]=useState([]),[next,setNext]=useState(null),[after,setAfter]=useState(0),[history,setHistory]=useState([0]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[highlight,setHighlight]=useState(false),[jobNext,setJobNext]=useState(null),[sheet,setSheet]=useState(''),[mapping,setMapping]=useState({}),[skip,setSkip]=useState(1),[notice,setNotice]=useState(''),[bounds,setBounds]=useState(['','','','']),[imagePage,setImagePage]=useState(1);
-  const scope={estateId};
+  const scope={estateId,...(sourceDomain?{sourceDomain}:{})};
   async function list(before){const {data}=await api.get('/document-imports',{params:{...scope,before}});setJobs(data.items);setJobNext(data.next);}
   useEffect(()=>{setJob(null);setRows([]);if(estateId)list().catch(e=>setError(e.response?.data?.error||e.message));},[estateId]);
   useEffect(()=>{if(!job||!['queued','extracting','publishing'].includes(job.status))return;let stop=false;const timer=setInterval(()=>api.get(`/document-imports/${job._id}`,{params:scope}).then(({data})=>{if(!stop){setJob(data);setJobs(old=>old.map(j=>j._id===data._id?data:j));}}).catch(e=>{if(!stop)setError(e.message);}),2000);return()=>{stop=true;clearInterval(timer);};},[job?._id,job?.status,estateId]);
@@ -15,7 +15,7 @@ export default function DocumentImports({estateId,upload=false,date=new Date().t
   if(!can('imports'))return <p>Ask your administrator for Document & data imports access.</p>;
   return <section className="document-imports">
     <p>PDF reports, scanned images, Excel and CSV files are saved in this location’s folder. Extraction keeps source pages, worksheets and all fields for review. Geographic placement uses the separate map upload option.</p>
-    {upload&&<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;run(async()=>{const data=new FormData(form);setProgress(0);const result=await api.post('/document-imports',data,{params:scope,timeout:600000,onUploadProgress:e=>setProgress(Math.round(e.loaded*100/(e.total||e.loaded)))});select(result.data);await list();});}}>
+    {upload&&<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;run(async()=>{const data=new FormData(form);if(sourceDomain)data.set('sourceDomain',sourceDomain);setProgress(0);const result=await api.post('/document-imports',data,{params:scope,timeout:600000,onUploadProgress:e=>setProgress(Math.round(e.loaded*100/(e.total||e.loaded)))});select(result.data);await list();});}}>
       <div className="form-grid"><label>Name<input name="title" required maxLength={200}/></label><label>Survey / source date<input name="surveyDate" type="date" required defaultValue={date}/></label><label className="wide">Document or spreadsheet<input name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.xlsx,.xls,.csv,.tsv"/></label></div>
       <p>Up to 200 MB · 200 PDF pages · 100,000 rows · 200 columns. Large files extract in the background; you can close this window and return through Data → Imported data.</p>
       <button className="button primary" disabled={busy||!can('imports','add')}>{busy?`Uploading ${progress}%…`:'Upload & extract'}</button>

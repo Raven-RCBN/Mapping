@@ -54,3 +54,17 @@ test('optimized overlay is authenticated, preserves original and falls back if a
  assert.equal((await get('/geospatial-analysis/file/a-report/map?estateId=a')).body.toString(),'original-image');
  assert.equal((await get('/geospatial-analysis/file/a-report/map?estateId=b&preview=1')).status,403);
 });
+
+test('report growth groups retain scope, block-register filter and estate-scoped source library',async()=>{
+ await models.Block.create([{_id:'report-block',estateId:'a',blockCode:'P01',reportId:'a-report',plantedHectares:10,totalPalms:1000,palmDensityClass:'Moderate',areaSharePct:20},{_id:'imagery-group',estateId:'a',blockCode:'A',sourceGroupCode:'A'}]);
+ await models.GeospatialRow.create({_id:'growth-group',estateId:'a',reportId:'a-report',sourceRow:99,sourceBlockCode:'P-GROUP',recordType:'growth',scopeType:'group',relatedBlockCodes:['P01','P02'],surveyAreaHa:20,totalPalms:null,growth:{poor:10,veryPoor:2,vacancy:4},priority:false});
+ const growth=await get('/geospatial-analysis/rows?estateId=a&reportId=a-report&section=growth&blockCode=P01');assert.equal(growth.status,200);assert.equal(growth.body.total,1);assert.deepEqual(growth.body.items[0].relatedBlockCodes,['P01','P02']);assert.equal(growth.body.items[0].totalPalms,null);
+ assert.equal((await get('/geospatial-analysis/rows?estateId=a&reportId=a-report&section=inventory')).body.total,31);
+ const csv=await get('/geospatial-analysis/rows?estateId=a&reportId=a-report&section=growth&blockCode=P01&format=csv');assert.equal(csv.status,200);assert.match(csv.text,/P-GROUP/);assert.match(csv.text,/group/);
+ assert.doesNotMatch((await get('/geospatial-analysis/rows?estateId=a&reportId=a-report&section=priority&format=csv')).text,/P-GROUP/);
+ const records=await get('/records/blocks?estates=a&blockRegister=report');assert.equal(records.status,403); // viewing geo sources does not grant block-register access
+ await models.DocumentImport.create([{_id:'doc-a',estateId:'a',geospatialSource:true,title:'A source',originalName:'original.pdf',filePath:'estates/a/imports/report.txt',sha256:'a'.repeat(64),bytes:8,status:'applied'},{_id:'doc-b',estateId:'b',title:'B private',originalName:'b.pdf',filePath:'estates/b/private.pdf',bytes:12},{_id:'doc-unclassified',estateId:'a',sha256:'b'.repeat(64),title:'Unclassified import',originalName:'other.csv',filePath:'estates/a/imports/report.txt',bytes:8}]);
+ const docs=await get('/geospatial-analysis/documents?estateId=a');assert.equal(docs.status,200);assert.equal(docs.body.total,1);assert.equal(docs.body.items[0].filePath,undefined);assert.equal(docs.body.items[0].originalName,'original.pdf');
+ const download=await get('/geospatial-analysis/documents/doc-a/download?estateId=a');assert.equal(download.status,200);assert.equal(download.text,'report-a');assert.match(download.headers['content-disposition'],/original.pdf/);
+ assert.equal((await get('/geospatial-analysis/documents?estateId=b')).status,403);assert.equal((await get('/geospatial-analysis/documents/doc-b/download?estateId=a')).status,404);assert.equal((await get('/geospatial-analysis/documents/doc-unclassified/download?estateId=a')).status,404);assert.equal((await get('/geospatial-analysis/documents?estateId=a').set('X-No-Map','1')).status,403);
+});

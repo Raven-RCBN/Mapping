@@ -29,7 +29,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
     location: String,
     currency: {type:String,enum:currencyCodes},
     currencyUpdatedAt: Date, currencyUpdatedBy:String, currencyHistory:[Schema.Types.Mixed],
-    totalAreaHa: Number,
+    totalAreaHa: Number, areaBasis:String, reportSummary:Schema.Types.Mixed,
     boundary: Schema.Types.Mixed,
     boundaryDate: String,
     source: String,
@@ -181,6 +181,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
     plantingYear: String,
     plantingYearDescription: String,
     sourceGroupCode:String,boundaryStatus:String,
+    reportId:String,palmDensityClass:String,areaSharePct:Number,areaShareBasis:String,assessmentCohort:String,assessmentPeriod:String,reportAliases:[String],reportSourcePages:[Number],reportAlternatives:[Schema.Types.Mixed],reportIssues:[String],
     sourceSql:Schema.Types.Mixed,pdfSurveyAreaHa:Number,palmCountSource:String,metricSource:String,referenceHa:Number,referenceDate:String,
     blockStatus: String,
     plantedHectares: Number,
@@ -341,12 +342,13 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
   ensureIndex(WageArea,{estateId:1,year:1,sourceBlockCode:1,_id:1});
   const GeospatialReport=model('MappingGeospatialReport',{
     _id:String,estateId:{type:String,required:true},title:String,surveyDate:String,reportDate:String,
-    sourceFile:String,sourceFiles:[String],mappingDate:String,importedAt:String,nextSurveyDue:String,cadenceMonths:Number,summary:Schema.Types.Mixed,issues:[String],findings:[Schema.Types.Mixed],
+    sourceFile:String,sourceFiles:[String],sourceSha256:String,mappingDate:String,importedAt:String,nextSurveyDue:String,cadenceMonths:Number,summary:Schema.Types.Mixed,issues:[String],findings:[Schema.Types.Mixed],
     files:[Schema.Types.Mixed],layers:[Schema.Types.Mixed],
   });
   const GeospatialRow=model('MappingGeospatialRow',{
     _id:String,estateId:{type:String,required:true},reportId:{type:String,required:true},sourceRow:Number,
     sourceBlockCode:String,mapBlockCode:String,mapMatch:String,plantingYear:String,cohort:String,
+    recordType:String,scopeType:String,relatedBlockCodes:[String],observations:[String],recommendations:[String],areaSharePct:Number,areaShareBasis:String,alternativeMeasurements:[Schema.Types.Mixed],estimatedPoorAreaHa:Number,estimatedVacancyAreaHa:Number,percentageSum:Number,
     surveyAreaHa:Number,currentAreaHa:Number,areaDifferenceHa:Number,oldAreaHa:Number,totalPalms:Number,
     palmsPerHectare:Number,densityCategory:String,growth:Schema.Types.Mixed,poorPercent:Number,
     highlight:Boolean,priority:Boolean,issues:[String],sourcePages:[Number],
@@ -356,7 +358,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
   ensureIndex(GeospatialRow,{estateId:1,reportId:1,highlight:1,sourceRow:1,_id:1});
   const DocumentImport=model('MappingDocumentImport',{
     _id:String,estateId:{type:String,required:true},title:String,originalName:String,extension:String,filePath:String,
-    sha256:String,bytes:Number,surveyDate:String,status:String,uploadedBy:String,uploadedAt:String,appliedBy:String,appliedAt:String,
+    sha256:String,bytes:Number,surveyDate:String,status:String,geospatialSource:Boolean,uploadedBy:String,uploadedAt:String,appliedBy:String,appliedAt:String,
     leaseUntil:Date,rowCount:Number,sheets:[String],warnings:[String],error:String,
   });
   const DocumentRow=model('MappingDocumentRow',{

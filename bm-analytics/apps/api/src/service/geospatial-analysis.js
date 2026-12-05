@@ -1,3 +1,4 @@
+import {csvCell} from './map-surveys.js';
 import {access} from 'node:fs/promises';
 import {canAccess} from './auth.js';
 import {QueryError} from './performance.js';
@@ -21,11 +22,25 @@ export function installGeospatialAnalysis(api,models,config){
     const filter={estateId,reportId};
     const section=String(req.query.section||'inventory');
     if(!['inventory','density','growth','priority','highlight'].includes(section))throw new QueryError('Invalid analysis section.',400);
-    if(['density','growth'].includes(section))filter.totalPalms={$ne:null};
     if(section==='priority')filter.priority=true;
     if(section==='highlight')filter.highlight=true;
+    if(section==='inventory')filter.recordType={$ne:'growth'};
+    if(section==='density'){filter.recordType={$ne:'growth'};filter.totalPalms={$ne:null};}
+    if(section==='growth')filter.growth={$ne:null};
+    const block=String(req.query.blockCode||'');if(block){if(!/^[a-zA-Z0-9-]{1,100}$/.test(block))throw new QueryError('Invalid block filter.',400);filter.$or=[{sourceBlockCode:block},{relatedBlockCodes:block}];}
+    const format=String(req.query.format||'json');if(!['json','csv'].includes(format))throw new QueryError('Invalid format.',400);
+    if(format==='csv'){const rows=await models.GeospatialRow.find(filter).sort({sourceRow:1,_id:1}).limit(5001).lean();if(rows.length>5000)throw new QueryError('Filter exports to 5,000 rows.',413);const columns=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>!['_id','__v'].includes(k))))];return res.type('text/csv').set('Cache-Control','private, no-store').set('Content-Disposition','attachment; filename="geospatial-'+estateId+'.csv"').send([columns.map(csvCell).join(','),...rows.map(r=>columns.map(k=>csvCell(r[k])).join(','))].join('\r\n'));}
+
+
     const [items,total]=await Promise.all([models.GeospatialRow.find(filter).sort({sourceRow:1,_id:1}).skip((page-1)*pageSize).limit(pageSize).lean(),models.GeospatialRow.countDocuments(filter)]);
     res.set('Cache-Control','private, no-store').json({items,total,page,pageSize});
+  });
+  api.get('/geospatial-analysis/documents',async(req,res)=>{
+    const estateId=await scope(req),page=Number(req.query.page||1);if(!Number.isSafeInteger(page)||page<1||page>10000)throw new QueryError('Invalid document page.',400);
+    const filter={estateId,geospatialSource:true};const [items,total]=await Promise.all([models.DocumentImport.find(filter).select('title originalName extension bytes sha256 surveyDate uploadedAt uploadedBy status').sort({uploadedAt:-1,_id:1}).skip((page-1)*25).limit(25).lean(),models.DocumentImport.countDocuments(filter)]);res.set('Cache-Control','private, no-store').json({items,total,page});
+  });
+  api.get('/geospatial-analysis/documents/:id/download',async(req,res)=>{
+    const estateId=await scope(req);const document=await models.DocumentImport.findOne({_id:req.params.id,estateId,geospatialSource:true}).lean();if(!document)throw new QueryError('Source document not found.',404);if(!document.filePath.startsWith(`estates/${estateId}/`))throw new QueryError('Document location mismatch.',409);res.set('Cache-Control','private, no-store').download(await secureStoredFile(config.dataDir,document.filePath),document.originalName);
   });
   api.get('/geospatial-analysis/file/:reportId/:key',async(req,res)=>{
     const estateId=await scope(req);

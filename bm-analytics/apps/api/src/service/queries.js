@@ -45,6 +45,7 @@ const parameters = z.object({
   harvesterName: z.string().trim().min(1).max(250).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
   cursor: z.string().max(1500).optional(),
+  blockRegister:z.enum(["all","report"]).default("all"),
 });
 export function selection(req) {
   const q = parameters.parse(input(req));
@@ -86,6 +87,7 @@ export function selection(req) {
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function matchRecords(q, kind, dates = true) {
   const match = { ...q.scope };
+  if(kind==="blocks"&&q.blockRegister==="report")match.reportId={$exists:true,$ne:null};
   if (q.blockCode) match.blockCode = q.blockCode;
   if (kind !== "blocks") {
     if (kind === "harvesting") {

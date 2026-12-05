@@ -1,3 +1,5 @@
+import {useSelector} from 'react-redux';
+import {apiBase} from '../api';
 import {ImportedBlockInformation} from './ImportedMapData';
 import MapSurveyTables from './MapSurveyTables';
 import RecordActions from './RecordActions';
@@ -25,7 +27,9 @@ export const blockColumns = [
   ["plantingMaterial", "Planting material"],
   ["soilType", "Soil type"],
 ];
+const reportColumns = [["blockCode","Block"],["plantingYear","Year planted"],["plantedHectares","Ha"],["totalPalms","Total palms"],["palmsPerHectare","Palms / ha"],["palmDensityClass","Palm density"],["areaSharePct","% area"],["assessmentCohort","Report cohort"],["areaShareBasis","Area-share basis"],["assessmentPeriod","Assessment period"],["reportAliases","Alternative report codes"],["reportSourcePages","PDF pages"],["reportIssues","Source notes"]];
 const gisBlockColumns = [
+  ["palmDensityClass","Palm density class"],["areaSharePct","% of cohort area"],["areaShareBasis","Area-share basis"],["assessmentCohort","Report cohort"],["assessmentPeriod","Assessment period"],["reportAliases","Alternative report codes"],["reportSourcePages","PDF source pages"],["reportIssues","Report differences / notes"],
   ["sourceGroupCode","Source group"], ["boundaryStatus","Boundary verification"],
   ["gisAreaHa", "GIS area (ha)"], ["referenceHa", "Metric reference ha"], ["metricSource", "Metric source"], ["palmCountSource", "Palm count source"],
   ["cropType", "Crop / land use"],
@@ -41,14 +45,14 @@ const gisBlockColumns = [
 ];
 const extraBlockColumns = (rows) =>
   gisBlockColumns.filter(([key]) =>
-    rows.some((r) => r[key] != null && r[key] !== "")
+    rows.some((r) => Array.isArray(r[key])?r[key].length>0:r[key] != null && r[key] !== "")
   );
 const format = (value, key) =>
   value == null || value === ""
     ? "—"
     : ["workDate", "plantedDate"].includes(key)
     ? label(value)
-    : String(value);
+    : Array.isArray(value) ? value.join("; ") : typeof value === "number" && key !== "plantingYear" ? value.toLocaleString("en",{maximumFractionDigits:2}) : String(value);
 export function BlockInformation({ blocks, selection, estates, onClose, offline, compact=false, onOpenMapData }) {
   const {can}=useAccess(selection?.split("::")[0]);
   if (!can("blocks")&&!can("geospatial")) return null;
@@ -65,10 +69,10 @@ export function BlockInformation({ blocks, selection, estates, onClose, offline,
       (b.blockCode === code || b.mapBlockNames?.includes(code))
   );
   const estate = estates.find((e) => e.id === estateId);
-  if(estate?.boundaryStatus==='imagery_coverage_unverified'&&can('geospatial'))return <ImportedBlockInformation key={selection} estateId={estateId} code={code} estateName={estate?.name} onClose={onClose} offline={offline} onOpenData={onOpenMapData}/>;
+  if(estate?.boundaryStatus==='imagery_coverage_unverified'&&matches.some(b=>b.sourceGroupCode)&&can('geospatial'))return <ImportedBlockInformation key={selection} estateId={estateId} code={code} estateName={estate?.name} onClose={onClose} offline={offline} onOpenData={onOpenMapData}/>;
   if(!can('blocks'))return null;
   return (
-    <>{!compact&&can("comments")&&<BlockComments key={selection} estateId={estateId} code={code} offline={offline}/>}<section className="block-info" aria-label="Selected block information">
+    <>{!compact&&!matches.some(b=>b.reportId)&&can("comments")&&<BlockComments key={selection} estateId={estateId} code={code} offline={offline}/>}<section className="block-info" aria-label="Selected block information">
       <div className="block-info-heading">
         <strong>
           ▱ {code} <small>· {estate?.name}</small>
@@ -80,7 +84,7 @@ export function BlockInformation({ blocks, selection, estates, onClose, offline,
       {matches.map((b) => (
         <div key={b.id}>
           <dl className="block-facts">
-            {[...blockColumns, ...extraBlockColumns(matches)].filter(([key])=>!compact||!['issues','metricSource','palmCountSource','sourceYieldLastYear','sourceYieldTwoYears'].includes(key)).map(
+            {(b.reportId?reportColumns:[...blockColumns, ...extraBlockColumns(matches)]).filter(([key])=>!compact||!['issues','metricSource','palmCountSource','sourceYieldLastYear','sourceYieldTwoYears'].includes(key)).map(
               ([key, title]) => (
                 <div key={key}>
                   <dt>{title}</dt>
@@ -96,6 +100,7 @@ export function BlockInformation({ blocks, selection, estates, onClose, offline,
           </small>
         </div>
       ))}
+      {matches[0]?.reportId&&<p className="source-note">Reported inventory as of {matches[0].assessmentPeriod}. <a href={`${apiBase}/geospatial-analysis/file/${matches[0].reportId}/report.pdf?estateId=${estateId}#page=${matches[0].reportSourcePages?.[0]||8}`} target="_blank" rel="noreferrer">Open original report</a>. Observations and group-scoped growth profiles are in Geospatial Analysis.</p>}
       {!matches.length && (
         <p>No block-detail record is linked to this map polygon.</p>
       )}
@@ -117,6 +122,10 @@ export default function DataTables({
   initialBlock = "",
 }) {
   const {can} = useAccess(productionEstateId || vehicleEstateId);
+  const estateList=useSelector(s=>s.data?.estates||[]);
+  const reportAvailable=!!estateList.find(e=>e.id===(productionEstateId||vehicleEstateId))?.reportSummary;
+  const [reportOnly,setReportOnly]=useState(reportAvailable),[registerRow,setRegisterRow]=useState(null);
+
   const mapTabs=['map-surveys','map-files','block-observations','pest-disease'];
   const allowedTab = value => can(mapTabs.includes(value)?'geospatial':value==='parameters'?'monthly':value);
   const firstTab = [...mapTabs,'materials','ledger','crop-receipts','imports','blocks','monthly','names','yearly','wages','vehicles','trial-balance','harvesting','field','comments'].find(allowedTab);
@@ -143,6 +152,7 @@ export default function DataTables({
   const params = {
     ...server,
     q: query,
+    ...(tab==='blocks'&&reportOnly?{blockRegister:'report'}:{}),
     limit: 25,
     cursor: cursors[page] || undefined,
     ...(from ? { from } : {}),
@@ -196,7 +206,7 @@ export default function DataTables({
     ],
   ].filter(t=>allowedTab(t[0])).filter((t) => !popup || (t[0] !== "blocks" && t[2]));
   const source =
-    tab === "blocks" ? blocks : rows.filter((r) => r.recordKind === tab);
+    tab === "blocks" ? blocks.filter(r=>!reportOnly||r.reportId) : rows.filter((r) => r.recordKind === tab);
   const filtered = useMemo(
     () =>
       source
@@ -226,7 +236,7 @@ export default function DataTables({
     : filtered.slice(active * 25, active * 25 + 25);
   const columns =
     tab === "blocks"
-      ? [
+      ? reportOnly ? reportColumns : [
           ...blockColumns,
           ...extraBlockColumns(visible),
           ["mapBlockNames", "Map match"],
@@ -296,7 +306,11 @@ export default function DataTables({
         ))}
       </div>
       {!mapTabs.includes(tab)&&!popup&&<EstateWorkbook key={vehicleEstateId||'none'} estateId={vehicleEstateId} tab={tab}/>}
+      {tab==='blocks'&&reportAvailable&&<p className="source-note">Report inventory uses the PDF’s management-block codes. A–D remain separate imagery coverage groups; no digital block boundaries have been inferred. Source differences and group-level observations are available in Geospatial Analysis.</p>}
+      {registerRow&&<div className="report-register-details" role="region" aria-label="Report block details"><BlockInformation blocks={[registerRow]} estates={estateList} selection={registerRow.estateId+'::'+registerRow.blockCode} onClose={()=>setRegisterRow(null)}/></div>}
       <div className="table-toolbar">
+        {tab==='blocks'&&reportAvailable&&<label><input type="checkbox" checked={reportOnly} onChange={e=>{setReportOnly(e.target.checked);reset();setRegisterRow(null)}}/> Report inventory only</label>}
+
         <label>
           Search {tab === "blocks" ? "blocks" : "records"}
           <input
@@ -390,7 +404,7 @@ export default function DataTables({
                     <button
                       className="text-button"
                       onClick={() =>
-                        tab === "blocks" ? onSelectBlock?.(r) : onHistory?.(r)
+                        tab === "blocks" ? (r.reportId?setRegisterRow(r):onSelectBlock?.(r)) : onHistory?.(r)
                       }
                     >
                       {tab === "blocks" ? "Block info" : "History"}

@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {matchRecords} from '../../api/src/service/queries.js';
+test('report-register filtering retains estate scope and leaves the default register intact',()=>{const q={scope:{estateId:{$in:['a']}},blockRegister:'report',q:''};assert.deepEqual(matchRecords(q,'blocks'),{estateId:{$in:['a']},reportId:{$exists:true,$ne:null}});assert.deepEqual(matchRecords({...q,blockRegister:'all'},'blocks'),{estateId:{$in:['a']}});});
