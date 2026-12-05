@@ -49,6 +49,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
       enum: [
         "imagery",
         "reference-image",
+        "canopy-status",
         "terrain",
         "hillshade",
         "slope",
@@ -76,6 +77,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
     layerType: {
       type: String,
       enum: [
+        "canopy-status",
         "land-use",
         "rivers",
         "river-lines",
@@ -180,7 +182,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
     blockCode: { type: String, required: true },
     plantingYear: String,
     plantingYearDescription: String,
-    sourceGroupCode:String,boundaryStatus:String,
+    sourceGroupCode:String,boundaryStatus:String,csiPalmPointCount:Number,csiSourceCode:String,divisionBasis:String,
     reportId:String,palmDensityClass:String,areaSharePct:Number,areaShareBasis:String,assessmentCohort:String,assessmentPeriod:String,reportAliases:[String],reportSourcePages:[Number],reportAlternatives:[Schema.Types.Mixed],reportIssues:[String],
     sourceSql:Schema.Types.Mixed,pdfSurveyAreaHa:Number,palmCountSource:String,metricSource:String,referenceHa:Number,referenceDate:String,
     blockStatus: String,
@@ -347,7 +349,7 @@ export function createModels(connection = mongoose, prefix = "Mapping") {
   });
   const GeospatialRow=model('MappingGeospatialRow',{
     _id:String,estateId:{type:String,required:true},reportId:{type:String,required:true},sourceRow:Number,
-    sourceBlockCode:String,mapBlockCode:String,mapMatch:String,plantingYear:String,cohort:String,
+    sourceBlockCode:String,mapBlockCode:String,mapMatch:String,plantingYear:String,cohort:String,division:String,csiPalmPointCount:Number,csiBoundaryAreaHa:Number,
     recordType:String,scopeType:String,relatedBlockCodes:[String],observations:[String],recommendations:[String],areaSharePct:Number,areaShareBasis:String,alternativeMeasurements:[Schema.Types.Mixed],estimatedPoorAreaHa:Number,estimatedVacancyAreaHa:Number,percentageSum:Number,
     surveyAreaHa:Number,currentAreaHa:Number,areaDifferenceHa:Number,oldAreaHa:Number,totalPalms:Number,
     palmsPerHectare:Number,densityCategory:String,growth:Schema.Types.Mixed,poorPercent:Number,

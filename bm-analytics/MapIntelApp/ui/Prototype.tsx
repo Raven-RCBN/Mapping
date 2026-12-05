@@ -1,3 +1,4 @@
+import MapBlockDetails from "./MapBlockDetails";
 import GeospatialReport from "./GeospatialReport";
 import {geoPackageGrid} from './geopackage-grid';
 import TileLayer from 'ol/layer/Tile';
@@ -67,7 +68,7 @@ const dateLabel = (v: string) =>
     year: "numeric",
   });
 type Tab = "Map" | "Production" | "Analytics" | "Offline";
-type Mode = "Road map" | "Satellite" | "Topography" | "Estate mosaic";
+type Mode = "Road map" | "Satellite" | "Topography" | "Estate mosaic" | "CSI canopy map";
 const layerNames: Record<string, string> = {
   blocks: "Block boundaries",
   labels: "Block labels",
@@ -155,7 +156,7 @@ function EstateMap({
     const format = new GeoJSON();
     if (mode !== "Road map") {
       const mosaicLayers=(imagery as any).mosaics;
-      const imageLayers=mode==='Estate mosaic'&&mosaicLayers?.length?mosaicLayers: [{url:'/estate/'+(mode==='Estate mosaic'?'mosaic.webp':mode==='Topography'?'terrain.png':date+'.png'),bounds:mode==='Estate mosaic'?imagery.mosaic?.bounds:mode==='Topography'?imagery.terrain:(imagery as any)[date]?.bounds}];
+      const imageLayers=mode==='Estate mosaic'&&mosaicLayers?.length?mosaicLayers: [{url:'/estate/'+(mode==='Estate mosaic'?'mosaic.webp':mode==='CSI canopy map'?'csi-map.webp':mode==='Topography'?'terrain.png':date+'.png'),bounds:mode==='Estate mosaic'?imagery.mosaic?.bounds:mode==='CSI canopy map'?(imagery as any).csi?.bounds:mode==='Topography'?imagery.terrain:(imagery as any)[date]?.bounds}];
       setImageStatus('loading');let remaining=imageLayers.length;
       for(const image of imageLayers){if(!image.bounds){setImageStatus('unavailable');continue;}const bounds=image.bounds;const source=new ImageStatic({url:image.url,imageExtent:transformExtent([bounds[0][1],bounds[0][0],bounds[1][1],bounds[1][0]],'EPSG:4326','EPSG:3857')});source.on('imageloadend',()=>{if(--remaining===0)setImageStatus('ready');});source.on('imageloaderror',()=>setImageStatus('unavailable'));m.addLayer(new ImageLayer({source}));}
       if(mode==='Estate mosaic')for(const image of imageLayers){const p=image.tilePyramid;if(!p?.levels?.length||!image.assetId)continue;const levels=p.levels,gpkg=p.format==='gpkg-pixels'?geoPackageGrid(image.assetId,p):null;const source=new XYZ({projection:gpkg?.projection||'EPSG:4326',wrapX:false,interpolate:true,tileGrid:gpkg?.tileGrid||new TileGrid({origins:levels.map((l:any)=>[l.xmin,l.ymax]),resolutions:levels.map((l:any)=>(l.xmax-l.xmin)/(l.cols*256)),sizes:levels.map((l:any)=>[l.cols,l.rows]),tileSize:256}),url:'/estate/tiles/'+image.assetId+'/{z}/{x}/{y}.png?v='+p.sha256});source.on('tileloadstart',()=>{if(!stopped&&loadedTiles===0)setDetailStatus('loading');});source.on('tileloadend',()=>{if(!stopped){setDetailTiles(++loadedTiles);setDetailStatus('ready');}});source.on('tileloaderror',()=>{if(!stopped&&loadedTiles===0)setDetailStatus('overview');});m.addLayer(new TileLayer({source,minZoom:17}));}
@@ -1060,12 +1061,12 @@ export default function Prototype() {
                     ? fertiliserLayer.details?.[selected]
                       ? `${num(fertiliserLayer.details[selected].quantity, 2)} ${fertiliserLayer.quantityUnit} · ${num(fertiliserLayer.details[selected].value, 2)} ${fertiliserLayer.unit}`
                       : "No fertiliser records for this selection"
-                    : survey ? `Approx. imagery coverage ${num(survey.imageryFootprintHa,2)} ha · unverified boundaries` : block
-                      ? `${num(block.plantedHectares, 2)} ha · ${block.plantingYear || "Year unavailable"}`
+                    : survey ? `Division ${selected} · choose a block for inventory` : block
+                      ? `${num(block.plantedHectares, 2)} ha · ${num(block.totalPalms,0)} palms · ${block.assessmentCohort||block.blockStatus||""}`
                       : "No linked block details"}
                 </p>
               </div>
-              {survey&&!fertiliserLayer?<button className="outline-button" onClick={()=>setSheet('mapdata')}>Map details<ArrowRightIcon/></button>:fertiliserLayer ? (
+              {(survey||block?.reportId)&&!fertiliserLayer?<button className="outline-button" onClick={()=>setSheet('mapdata')}>Block details<ArrowRightIcon/></button>:fertiliserLayer ? (
                 <button
                   className="outline-button"
                   onClick={() => {
@@ -1561,7 +1562,8 @@ export default function Prototype() {
         snap={sheet === "layers" || sheet === "offline" ? 0.79 : 0.63}
       >
         <div className="sheet-content">
-          {sheet==='mapdata'&&survey&&<section aria-label="Saved block map data"><h3>Group {selected} · {live?.estateName}</h3><p>Imagery source group. Coverage is approximate, not planted or surveyed area.</p><dl className="mobile-map-facts">{[['Approx. image coverage',num(survey.imageryFootprintHa,2)+' ha'],['Encoded image grid',num(survey.encodedGridCmX,2)+' × '+num(survey.encodedGridCmY,2)+' cm/pixel'],['Coordinate system',survey.crs],['Image tiles',num(survey.tileCount)],['Package metadata date',survey.metadataTimestamp?.slice(0,10)||'Not supplied'],['Flight / survey date',survey.acquisitionDate||'Not supplied']].map(([title,value])=><div key={title}><dt>{title}</dt><dd>{value}</dd></div>)}</dl><h3>Source files ({groupFiles.length})</h3><ul>{groupFiles.map((file:any)=><li key={file.id}>{file.filename}{file.metadataOnly?' · metadata only':''}</li>)}</ul><h3>Observations ({groupNotes.length})</h3>{groupNotes.map((note:any)=><article key={note.id}><strong>{note.category.replaceAll('_',' ')} · {note.status}</strong><p>{note.observation}</p></article>)}<p>Planted area, palm counts and diagnoses require separate verified records. Pixel size is not positional accuracy.</p></section>}
+          {sheet==='mapdata'&&<MapBlockDetails key={selected} data={(window as any).__MAPINTEL_DATA__?.geospatial} selection={selected} onBlock={code=>findBlock(code)}/>}
+          {sheet==='mapdata'&&survey&&<details><summary>Imagery package metadata and source files</summary><section aria-label="Saved block map data"><h3>Group {selected} · {live?.estateName}</h3><p>Imagery package label. Coverage is separate from division and block area.</p><dl className="mobile-map-facts">{[['Approx. image coverage',num(survey.imageryFootprintHa,2)+' ha'],['Encoded image grid',num(survey.encodedGridCmX,2)+' × '+num(survey.encodedGridCmY,2)+' cm/pixel'],['Coordinate system',survey.crs],['Image tiles',num(survey.tileCount)],['Package metadata date',survey.metadataTimestamp?.slice(0,10)||'Not supplied'],['Flight / survey date',survey.acquisitionDate||'Not supplied']].map(([title,value])=><div key={title}><dt>{title}</dt><dd>{value}</dd></div>)}</dl><h3>Source files ({groupFiles.length})</h3><ul>{groupFiles.map((file:any)=><li key={file.id}>{file.filename}{file.metadataOnly?' · metadata only':''}</li>)}</ul><h3>Observations ({groupNotes.length})</h3>{groupNotes.map((note:any)=><article key={note.id}><strong>{note.category.replaceAll('_',' ')} · {note.status}</strong><p>{note.observation}</p></article>)}<p>Planted area, palm counts and diagnoses require separate verified records. Pixel size is not positional accuracy.</p></section></details>}
 
           {sheet === "layers" && (
             <>
@@ -1572,8 +1574,9 @@ export default function Prototype() {
                     "Satellite",
                     "Topography",
                     "Estate mosaic",
+                    "CSI canopy map",
                   ] as Mode[]
-                ).filter(v=>v==='Road map'||v==='Estate mosaic'&&!!imagery.mosaic||v==='Topography'&&!!imagery.terrain||v==='Satellite'&&!!(imagery as any)[date]).map((v) => (
+                ).filter(v=>v==='Road map'||v==='CSI canopy map'&&!!(imagery as any).csi||v==='Estate mosaic'&&!!imagery.mosaic||v==='Topography'&&!!imagery.terrain||v==='Satellite'&&!!(imagery as any)[date]).map((v) => (
                   <button
                     className={mode === v ? "active" : ""}
                     key={v}

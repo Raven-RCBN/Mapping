@@ -46,6 +46,7 @@ const parameters = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   cursor: z.string().max(1500).optional(),
   blockRegister:z.enum(["all","report"]).default("all"),
+  division:z.string().regex(/^[a-zA-Z0-9-]{1,80}$/).optional(),
 });
 export function selection(req) {
   const q = parameters.parse(input(req));
@@ -87,6 +88,7 @@ export function selection(req) {
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function matchRecords(q, kind, dates = true) {
   const match = { ...q.scope };
+  if(kind==="blocks"&&q.division)match.division=q.division;
   if(kind==="blocks"&&q.blockRegister==="report")match.reportId={$exists:true,$ne:null};
   if (q.blockCode) match.blockCode = q.blockCode;
   if (kind !== "blocks") {

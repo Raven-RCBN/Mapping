@@ -27,9 +27,9 @@ export const blockColumns = [
   ["plantingMaterial", "Planting material"],
   ["soilType", "Soil type"],
 ];
-const reportColumns = [["blockCode","Block"],["plantingYear","Year planted"],["plantedHectares","Ha"],["totalPalms","Total palms"],["palmsPerHectare","Palms / ha"],["palmDensityClass","Palm density"],["areaSharePct","% area"],["assessmentCohort","Report cohort"],["areaShareBasis","Area-share basis"],["assessmentPeriod","Assessment period"],["reportAliases","Alternative report codes"],["reportSourcePages","PDF pages"],["reportIssues","Source notes"]];
+const reportColumns = [["blockCode","Block"],["division","Division"],["plantingYear","Year planted"],["plantedHectares","Ha"],["totalPalms","Total palms"],["palmsPerHectare","Palms / ha"],["palmDensityClass","Palm density"],["areaSharePct","% area"],["assessmentCohort","Maturity status"],["gisAreaHa","CSI boundary area (ha)"],["csiPalmPointCount","CSI palm-point markers"],["csiSourceCode","CSI source code"],["areaShareBasis","Area-share basis"],["assessmentPeriod","Assessment period"],["reportAliases","Alternative report codes"],["reportSourcePages","PDF pages"],["reportIssues","Source notes"]];
 const gisBlockColumns = [
-  ["palmDensityClass","Palm density class"],["areaSharePct","% of cohort area"],["areaShareBasis","Area-share basis"],["assessmentCohort","Report cohort"],["assessmentPeriod","Assessment period"],["reportAliases","Alternative report codes"],["reportSourcePages","PDF source pages"],["reportIssues","Report differences / notes"],
+  ["palmDensityClass","Palm density class"],["areaSharePct","% of cohort area"],["areaShareBasis","Area-share basis"],["assessmentCohort","Maturity status"],["gisAreaHa","CSI boundary area (ha)"],["csiPalmPointCount","CSI palm-point markers"],["csiSourceCode","CSI source code"],["assessmentPeriod","Assessment period"],["reportAliases","Alternative report codes"],["reportSourcePages","PDF source pages"],["reportIssues","Report differences / notes"],
   ["sourceGroupCode","Source group"], ["boundaryStatus","Boundary verification"],
   ["gisAreaHa", "GIS area (ha)"], ["referenceHa", "Metric reference ha"], ["metricSource", "Metric source"], ["palmCountSource", "Palm count source"],
   ["cropType", "Crop / land use"],
@@ -69,7 +69,7 @@ export function BlockInformation({ blocks, selection, estates, onClose, offline,
       (b.blockCode === code || b.mapBlockNames?.includes(code))
   );
   const estate = estates.find((e) => e.id === estateId);
-  if(estate?.boundaryStatus==='imagery_coverage_unverified'&&matches.some(b=>b.sourceGroupCode)&&can('geospatial'))return <ImportedBlockInformation key={selection} estateId={estateId} code={code} estateName={estate?.name} onClose={onClose} offline={offline} onOpenData={onOpenMapData}/>;
+  if(matches.some(b=>b.sourceGroupCode)&&can('geospatial'))return <ImportedBlockInformation key={selection} estateId={estateId} code={code} estateName={estate?.name} onClose={onClose} offline={offline} onOpenData={onOpenMapData}/>;
   if(!can('blocks'))return null;
   return (
     <>{!compact&&!matches.some(b=>b.reportId)&&can("comments")&&<BlockComments key={selection} estateId={estateId} code={code} offline={offline}/>}<section className="block-info" aria-label="Selected block information">
@@ -124,7 +124,7 @@ export default function DataTables({
   const {can} = useAccess(productionEstateId || vehicleEstateId);
   const estateList=useSelector(s=>s.data?.estates||[]);
   const reportAvailable=!!estateList.find(e=>e.id===(productionEstateId||vehicleEstateId))?.reportSummary;
-  const [reportOnly,setReportOnly]=useState(reportAvailable),[registerRow,setRegisterRow]=useState(null);
+  const [reportOnly,setReportOnly]=useState(reportAvailable),[registerRow,setRegisterRow]=useState(null),[division,setDivision]=useState(/^[A-D]$/.test(initialBlock)?initialBlock:"");
 
   const mapTabs=['map-surveys','map-files','block-observations','pest-disease'];
   const allowedTab = value => can(mapTabs.includes(value)?'geospatial':value==='parameters'?'monthly':value);
@@ -153,6 +153,7 @@ export default function DataTables({
     ...server,
     q: query,
     ...(tab==='blocks'&&reportOnly?{blockRegister:'report'}:{}),
+    ...(tab==='blocks'&&division?{division}:{}),
     limit: 25,
     cursor: cursors[page] || undefined,
     ...(from ? { from } : {}),
@@ -206,7 +207,7 @@ export default function DataTables({
     ],
   ].filter(t=>allowedTab(t[0])).filter((t) => !popup || (t[0] !== "blocks" && t[2]));
   const source =
-    tab === "blocks" ? blocks.filter(r=>!reportOnly||r.reportId) : rows.filter((r) => r.recordKind === tab);
+    tab === "blocks" ? blocks.filter(r=>(!reportOnly||r.reportId)&&(!division||r.division===division)) : rows.filter((r) => r.recordKind === tab);
   const filtered = useMemo(
     () =>
       source
@@ -306,9 +307,10 @@ export default function DataTables({
         ))}
       </div>
       {!mapTabs.includes(tab)&&!popup&&<EstateWorkbook key={vehicleEstateId||'none'} estateId={vehicleEstateId} tab={tab}/>}
-      {tab==='blocks'&&reportAvailable&&<p className="source-note">Report inventory uses the PDF’s management-block codes. A–D remain separate imagery coverage groups; no digital block boundaries have been inferred. Source differences and group-level observations are available in Geospatial Analysis.</p>}
+      {tab==='blocks'&&reportAvailable&&<p className="source-note">Report inventory uses the PDF’s management-block codes. A–D are divisions. Current block boundaries are linked from the supplied CSI GeoPDF; historical records remain identified separately. Source differences and group-level observations are available in Geospatial Analysis.</p>}
       {registerRow&&<div className="report-register-details" role="region" aria-label="Report block details"><BlockInformation blocks={[registerRow]} estates={estateList} selection={registerRow.estateId+'::'+registerRow.blockCode} onClose={()=>setRegisterRow(null)}/></div>}
       <div className="table-toolbar">
+        {tab==='blocks'&&reportAvailable&&<label>Division<select aria-label="Filter division" value={division} onChange={e=>{setDivision(e.target.value);reset();setRegisterRow(null)}}><option value="">All divisions</option>{['A','B','C','D'].map(d=><option key={d} value={d}>Division {d}</option>)}</select></label>}
         {tab==='blocks'&&reportAvailable&&<label><input type="checkbox" checked={reportOnly} onChange={e=>{setReportOnly(e.target.checked);reset();setRegisterRow(null)}}/> Report inventory only</label>}
 
         <label>

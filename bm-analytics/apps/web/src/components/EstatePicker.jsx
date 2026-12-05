@@ -12,7 +12,7 @@ export default function EstatePicker({ onAdd }) {
     [exportStatus, setExportStatus] = useState(null);
   const estates = data.estates.filter((e) => selected.includes(e.id)),
     count = estates.reduce(
-      (n, e) => n + (e.boundary?.features?.length ?? e.blockCount ?? 0),
+      (n, e) => n + (e.reportSummary?.currentMappedBlocks ?? e.boundary?.features?.length ?? e.blockCount ?? 0),
       0
     ),
     area = estates.reduce((n, e) => n + (e.totalAreaHa || 0), 0);
@@ -107,7 +107,7 @@ export default function EstatePicker({ onAdd }) {
                         <small>{e.location || "Location not added"}</small>
                       </span>
                       <span className="estate-data-status">
-                        {e.boundary?.features?.length ?? e.blockCount ?? 0}{" "}
+                        {e.reportSummary?.currentMappedBlocks ?? e.boundary?.features?.length ?? e.blockCount ?? 0}{" "}
                         {e.boundaryStatus==='imagery_coverage_unverified'?'source groups':'blocks'}
                       </span>
                     </label>

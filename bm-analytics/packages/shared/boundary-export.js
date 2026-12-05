@@ -49,7 +49,7 @@ export function exportBoundary(estate, featureIndex = null) {
     throw new Error("No mapped boundaries are available for this estate.");
   const selection =
     featureIndex === null
-      ? all.map((feature, index) => ({ feature, index }))
+      ? all.map((feature, index) => ({ feature, index })).filter(({feature})=>feature.properties?.level!=="division"||!all.some(f=>f.properties?.level==="block"))
       : Number.isInteger(featureIndex) && all[featureIndex]
       ? [{ feature: all[featureIndex], index: featureIndex }]
       : [];

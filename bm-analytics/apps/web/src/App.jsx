@@ -645,7 +645,7 @@ export default function App() {
           )}
           {mapVisible && (
             <div>
-              <div hidden={mapSurface==='iot'}>{s.data.estates.find(e=>e.id===s.selected[0])?.boundaryStatus==='imagery_coverage_unverified'&&can('geospatial')?<ImportedMapSummary key={s.selected[0]+'-'+(s.selectedBlock||s.block)} estateId={s.selected[0]} estateName={s.data.estates.find(e=>e.id===s.selected[0])?.name} blockCode={(s.selectedBlock||(s.block!=='all'?s.block:''))?.split('::')[1]} offline={s.data.offline} onOpenData={openMapData}/>:<SummaryCards
+              <div hidden={mapSurface==='iot'}>{s.data.estates.find(e=>e.id===s.selected[0])?.reportSummary&&can('geospatial')?<ImportedMapSummary key={s.selected[0]+'-'+(s.selectedBlock||s.block)} estateId={s.selected[0]} estateName={s.data.estates.find(e=>e.id===s.selected[0])?.name} blockCode={(s.selectedBlock||(s.block!=='all'?s.block:''))?.split('::')[1]} offline={s.data.offline} onOpenData={openMapData}/>:<SummaryCards
                 showEmptyMessage={dashboardTab === "operations"}
                 state={cardState}
                 scope={scope}

@@ -1,0 +1,3 @@
+export function divisionFor(row){return row.division||/^P\d{2}([A-D])/i.exec(row.sourceBlockCode||row.blockCode||'')?.[1]?.toUpperCase()||'';}
+export function divisionInventory(rows,division){return rows.filter(r=>r.recordType==='inventory'&&(!division||divisionFor(r)===division));}
+export function inventorySummary(rows){const sum=key=>rows.filter(r=>r[key]!=null).reduce((n,r)=>n+Number(r[key]),0);return {blocks:rows.length,mappedBlocks:rows.filter(r=>r.mapBlockCode).length,hectares:sum('surveyAreaHa'),palms:sum('totalPalms'),unknownPalmBlocks:rows.filter(r=>r.totalPalms==null).length,matureBlocks:rows.filter(r=>r.cohort==='mature').length,immatureBlocks:rows.filter(r=>r.cohort==='immature').length,oldBlocks:rows.filter(r=>r.cohort==='old').length};}

@@ -96,3 +96,5 @@ test("rejects empty, nonpolygon and invalid coordinates rather than exporting mi
     /distinct/
   );
 });
+
+test('estate export omits division unions when child block polygons are present',()=>{const geometry={type:'Polygon',coordinates:[[[103,1],[103.1,1],[103.1,1.1],[103,1]]]};const estate={name:'Synthetic',boundary:{type:'FeatureCollection',features:[{type:'Feature',properties:{blockName:'A',level:'division'},geometry},{type:'Feature',properties:{blockName:'P10A1',level:'block'},geometry}]}};const result=exportBoundary(estate);assert.equal(result.count,1);assert.ok(result.kml.includes('P10A1'));assert.ok(!result.kml.includes('<name>A</name>'));});

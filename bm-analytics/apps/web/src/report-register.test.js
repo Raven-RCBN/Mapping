@@ -1,2 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {matchRecords} from '../../api/src/service/queries.js';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {matchRecords,selection} from '../../api/src/service/queries.js';
 test('report-register filtering retains estate scope and leaves the default register intact',()=>{const q={scope:{estateId:{$in:['a']}},blockRegister:'report',q:''};assert.deepEqual(matchRecords(q,'blocks'),{estateId:{$in:['a']},reportId:{$exists:true,$ne:null}});assert.deepEqual(matchRecords({...q,blockRegister:'all'},'blocks'),{estateId:{$in:['a']}});});
+
+test('division filtering preserves report-only and estate scope',()=>{const q=selection({query:{estates:'a',blockRegister:'report',division:'C'},access:{estateIds:['a'],managed:true}});const match=matchRecords(q,'blocks');assert.equal(match.division,'C');assert.deepEqual(match.estateId,{$in:['a']});assert.equal(match.reportId.$exists,true);});

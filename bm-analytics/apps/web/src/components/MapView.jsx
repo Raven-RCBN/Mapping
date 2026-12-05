@@ -1,3 +1,4 @@
+import {focusEstateMap} from "../map-navigation";
 import useObservationOverlay from '../map/useObservationOverlay';
 import {geoPackageGrid} from '../map/geopackage-grid';
 import useSurveyOverlay from '../map/useSurveyOverlay';
@@ -94,8 +95,9 @@ export default function MapView({
     ),
     estates = data.estates.filter((e) => selected.includes(e.id));
   const referenceImages = (data.paged ? state.mapAssets || [] : data.assets).filter(
-    (a) => selected.includes(a.estateId) && a.kind === "reference-image"
+    (a) => selected.includes(a.estateId) && a.kind === "reference-image" && a.layerType !== "canopy-status"
   );
+  const csiImages=(data.paged ? state.mapAssets || [] : data.assets).filter(a=>selected.includes(a.estateId)&&a.layerType==="canopy-status");
   const gisAssets = (data.paged ? state.mapAssets || [] : data.assets).filter(
     (a) => selected.includes(a.estateId) && a.kind === "vector"
   );
@@ -279,7 +281,7 @@ export default function MapView({
       add(
         new VectorLayer({
           source,
-          style: (f) => {
+          style: (f,res) => {
             const r = rows.find((r) => linked(r).includes(f)),
               palmWarning = productionHighlights.includes(f.get('blockName')),
               color =
@@ -293,10 +295,10 @@ export default function MapView({
                 : undefined,
               fill: state.showBoundaries
                 ? new Fill({
-                    color:
+                    color: f.get("level")==="division"?"#00000000":
                       color +
                       Math.round(
-                        (["topography", "reference"].includes(base) ? 0.04 : state.opacity / 100) *
+                        (["topography", "reference", "csi"].includes(base) ? 0.04 : state.opacity / 100) *
                           255
                       )
                         .toString(16)
@@ -305,7 +307,7 @@ export default function MapView({
                 : undefined,
               text: state.showLabels && analyticsHighlights?.kind !== 'fertiliser'
                 ? new Text({
-                    text: f.get("blockName"),
+                    text: f.get("level")==='division'?(res>15?`Division ${f.get("blockName")}`:''):(res<25?f.get("blockName"):''),
                     offsetY: f.getGeometry()?.getType()==='Point' ? -13 : 0,
                     font: "12px sans-serif",
                     fill: new Fill({ color: "#173f2d" }),
@@ -454,12 +456,13 @@ export default function MapView({
     loadGis();
     async function load() {
       try {
-        if (base === "reference") {
-          if (!referenceImages.length) {
+        if (base === "reference" || base === "csi") {
+          const selectedImages=base==="csi"?csiImages:referenceImages;
+          if (!selectedImages.length) {
             setNotice("No reference mosaic available for this estate. Choose another map view.");
             return;
           }
-          for (const a of referenceImages) {
+          for (const a of selectedImages) {
             await raster(a);
             if (cancelled || data.offline || !a.tilePyramid) continue;
             const levels = a.tilePyramid.levels;
@@ -721,6 +724,7 @@ export default function MapView({
                 ["satellite", "Satellite"],
                 ["topography", "Topography"],
                 ...(referenceImages.length ? [["reference", "Estate mosaic"]] : []),
+                ...(csiImages.length ? [["csi", "CSI canopy map"]] : []),
               ].map(([b, title]) => (
                 <button
                   key={b}
@@ -732,6 +736,7 @@ export default function MapView({
                 </button>
               ))}
             </div>
+            {estates[0]?.reportSummary?.divisionCount&&<label className="map-division-select">Division<select aria-label="Map division" value={/^[A-D]$/.test(blockSelection?.split("::")[1]||"")?blockSelection.split("::")[1]:""} onChange={e=>{if(e.target.value){dispatch(patch({selectedBlock:`${selected[0]}::${e.target.value}`,block:"all"}));focusEstateMap();}}}><option value="">Select division</option>{["A","B","C","D"].map(d=><option key={d} value={d}>Division {d}</option>)}</select></label>}
             {state.data.access?.isSuperuser||state.data.access?.permissions?.[selected[0]]?.geospatial?.includes('view')?<label style={{display:'block',fontSize:12,marginTop:8}}><input type="checkbox" checked={state.showPestDisease===true} onChange={e=>dispatch(patch({showPestDisease:e.target.checked}))}/> Supplied pest &amp; disease observations</label>:null}
             {observationNotice&&<p role="status" style={{fontSize:11,lineHeight:1.4}}>{observationNotice}</p>}
             {base === "topography" && (
@@ -832,12 +837,13 @@ export default function MapView({
       )}
       <div className="map-caption" style={base==='satellite'&&images.length?{maxWidth:'calc(100% - 32px)',flexWrap:'wrap'}:undefined}>
         <span className="status-dot" />
-        <b>{base==='reference'&&imageryOnly?'Supplied aerial imagery':label(date)}</b>
+        <b>{base==='csi'?'CSI source map':base==='reference'&&imageryOnly?'Supplied aerial imagery':label(date)}</b>
         <span style={base==='satellite'&&images.length?{display:'block'}:undefined}>
           {base==='satellite'&&images.length
             ? images.map(image=>image.name||`Satellite capture ${label(image.acquiredAt)}`).join(' · ')
             : data.offline
             ? (base==='reference'?'Offline · saved estate mosaic':'Offline map')
+            : base === "csi" ? "CSI source layer · acquisition date not verified"
             : base === "reference"
             ? (imageryOnly?'Flight date not supplied · see selected group map data':'Activity date · reference mosaic')
             : base === "road"
