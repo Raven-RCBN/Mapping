@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'ai.agrinexus.bmanalytics'
  compileSdk 35
- defaultConfig { applicationId 'ai.agrinexus.bmanalytics'; minSdk 26; targetSdk 35; versionCode 3682108; versionName '36.82.108'; testInstrumentationRunner 'ai.agrinexus.bmanalytics.MapIntelProbe' }
+ defaultConfig { applicationId 'ai.agrinexus.bmanalytics'; minSdk 26; targetSdk 35; versionCode 3682109; versionName '36.82.109'; testInstrumentationRunner 'ai.agrinexus.bmanalytics.MapIntelProbe' }
  buildFeatures { buildConfig true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
  buildTypes { release { minifyEnabled false } }

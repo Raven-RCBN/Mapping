@@ -35,3 +35,7 @@ The earlier source application's device history in VALIDATION.md is historical; 
 ## Mosaic clarity fix — 5 December 2026
 
 36.82.108 replaces overview-only close zoom with original detailed tile streaming. Exact GeoPackage per-axis transforms match the BM web map. Native code validates active-estate/source membership and keeps the session cookie out of JavaScript. Private cached detail is keyed by estate, asset and source revision; account clearing removes it. Recently viewed detail works offline, with the overview as fallback. Source optical softness remains; no artificial detail is generated. See DEVICE-DETAIL-VALIDATION-20261205.md.
+
+## Alaf report update — 36.82.109
+
+Select Alaf Baru, sync once, then open Analytics → Geospatial Analysis. Inventory and growth observations are cached for offline use under the existing estate permissions. Original source PDFs and later source-document uploads are available in the webapp. See DEVICE-REPORT-VALIDATION-20261205.md for verification.

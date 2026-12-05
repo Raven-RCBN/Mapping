@@ -1,3 +1,4 @@
+import GeospatialReport from "./GeospatialReport";
 import {geoPackageGrid} from './geopackage-grid';
 import TileLayer from 'ol/layer/Tile';
 import XYZ from 'ol/source/XYZ';
@@ -393,7 +394,7 @@ export default function Prototype() {
     ),
     [mode, setMode] = useState<Mode>("Road map"),
     [date] = useState(live?.imageDate || "2026-09-30");
-  const [analyticsKind, setAnalyticsKind] = useState("production"),
+  const [analyticsKind, setAnalyticsKind] = useState(live?.allowProductionAnalytics===false&&live?.allowGeospatial?"geospatial":"production"),
     [fertiliserLayer, setFertiliserLayer] = useState<any>(null);
   const [sheet, setSheet] = useState(""),
     [layers, setLayers] = useState<Record<string, boolean>>(
@@ -1322,11 +1323,12 @@ export default function Prototype() {
                       setHighlights([]);
                     }}
                   >
-                    <option value="production">Production per hectare</option>
-                    <option value="fertiliser">Annual block fertiliser</option>
+                    {live?.allowProductionAnalytics!==false&&<option value="production">Production per hectare</option>}
+                    {live?.allowProductionAnalytics!==false&&<option value="fertiliser">Annual block fertiliser</option>}
+                    {live?.allowGeospatial&&<option value="geospatial">Geospatial Analysis</option>}
                   </CompactSelect>
                 </label>
-                {analyticsKind === "fertiliser" ? (
+                {analyticsKind === "geospatial" ? <GeospatialReport data={(window as any).__MAPINTEL_DATA__?.geospatial}/> : analyticsKind === "fertiliser" ? (
                   <FertiliserAnalytics
                     data={(window as any).__MAPINTEL_DATA__?.fertiliser}
                     initialScope={fertiliserLayer?.scope}
